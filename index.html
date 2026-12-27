@@ -1569,10 +1569,10 @@ body.theme-deep .pump-btn::before {
       waterGrad.addColorStop(0.62, "#0b1a30");
       waterGrad.addColorStop(1, "#060e1c");
     } else {
-      waterGrad.addColorStop(0, "#e6f6fd");
-      waterGrad.addColorStop(0.14, "#bce6f9");
-      waterGrad.addColorStop(0.55, "#7ec8ec");
-      waterGrad.addColorStop(1, "#4ba3d3");
+      waterGrad.addColorStop(0, "#effaff");
+      waterGrad.addColorStop(0.18, "#ccf0ff");
+      waterGrad.addColorStop(0.58, "#94dcf8");
+      waterGrad.addColorStop(1, "#6bc4ec");
     }
     ctx.fillStyle = waterGrad;
     ctx.fillRect(0, 0, w, h);
@@ -1761,11 +1761,17 @@ body.theme-deep .pump-btn::before {
       endAng = Math.PI;
     }
 
-    if (halfMode !== 1) {
+    if (halfMode === 0) {
       ctx.beginPath();
-      ctx.arc(2, 5, midR, startAng, endAng);
+      ctx.arc(2, 5, midR, 0, Math.PI * 2);
       ctx.strokeStyle = state.isDeepTheme ? "rgba(0, 6, 18, 0.35)" : "rgba(10, 48, 82, 0.20)";
       ctx.lineWidth = tubeWidth;
+      ctx.stroke();
+    } else if (halfMode === -1) {
+      ctx.beginPath();
+      ctx.arc(0, 2.5, midR, 0, Math.PI * 2);
+      ctx.strokeStyle = state.isDeepTheme ? "rgba(0, 6, 18, 0.25)" : "rgba(10, 48, 82, 0.14)";
+      ctx.lineWidth = tubeWidth * 0.9;
       ctx.stroke();
     }
 

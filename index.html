@@ -1,0 +1,1966 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>AQUA RING - Water Game</title>
+<style>
+/* === パート1/10 CSS基本レイアウト（ジャイロボタン追加・1段収まり版） === */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 25%, #e6eef4 0%, #c8d6e2 60%, #aebfce 100%);
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Segoe UI", Roboto, sans-serif;
+  color: #1e2d3b;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: background 0.45s ease;
+}
+
+body.theme-deep {
+  background: radial-gradient(circle at 50% 20%, #15263d 0%, #0b1524 65%, #050a12 100%);
+}
+
+.app-shell {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-width: min(100vw, 64dvh);
+  padding: 2px 3px 4px 3px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.console-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(160deg, #f8fbfd 0%, #e4ecf2 55%, #d6e1ea 100%);
+  border-radius: 24px;
+  padding: 8px 8px 9px 8px;
+  box-shadow:
+    0 18px 40px rgba(24, 45, 68, 0.18),
+    0 4px 10px rgba(24, 45, 68, 0.08),
+    inset 0 2px 3px rgba(255, 255, 255, 0.95),
+    inset 0 -4px 10px rgba(145, 168, 188, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  position: relative;
+  transform: scale(0.985) rotate(0deg);
+  transform-origin: center center;
+  will-change: transform;
+  transition: background 0.45s ease, box-shadow 0.45s ease, border-color 0.45s ease;
+}
+
+body.theme-deep .console-body {
+  background: linear-gradient(160deg, #1d2d42 0%, #132032 55%, #0d1726 100%);
+  border-color: rgba(130, 185, 245, 0.22);
+  box-shadow:
+    0 20px 48px rgba(0, 5, 15, 0.55),
+    inset 0 1px 2px rgba(180, 220, 255, 0.25),
+    inset 0 -4px 12px rgba(5, 12, 24, 0.6);
+}
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0 8px 0;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.brand-theme-btn {
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(226, 238, 247, 0.88) 100%);
+  color: #1c354d;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  height: 36px;
+  padding: 0 7px;
+  border-radius: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 4px rgba(20, 45, 70, 0.06);
+  transition: transform 0.1s ease, background 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.brand-theme-btn:active {
+  transform: scale(0.95);
+}
+
+body.theme-deep .brand-theme-btn {
+  background: linear-gradient(180deg, #253d5c 0%, #16263b 100%);
+  color: #93c5fd;
+  border-color: rgba(125, 211, 252, 0.45);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.28);
+}
+
+.hud-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.icon-btn {
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: linear-gradient(180deg, #ffffff 0%, #e7eff5 100%);
+  color: #2c4863;
+  font-size: 10px;
+  font-weight: 800;
+  height: 36px;
+  padding: 0 5px;
+  border-radius: 11px;
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 4px rgba(20, 45, 70, 0.08);
+  transition: transform 0.1s ease, background 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+  white-space: nowrap;
+}
+
+#resetBtn {
+  font-size: 15px;
+  flex: 0.68;
+}
+
+#soundBtn {
+  font-size: 13px;
+  flex: 0.68;
+}
+
+@media (min-width: 520px) {
+  .top-bar {
+    padding-bottom: 9px;
+    gap: 6px;
+  }
+  .hud-group {
+    gap: 6px;
+  }
+  .brand-theme-btn {
+    font-size: 15px;
+    height: 42px;
+    padding: 0 14px;
+    border-radius: 13px;
+  }
+  .icon-btn {
+    font-size: 13px;
+    height: 42px;
+    padding: 0 10px;
+    border-radius: 13px;
+  }
+  #resetBtn {
+    font-size: 18px;
+  }
+  #soundBtn {
+    font-size: 16px;
+  }
+}
+
+body.theme-deep .icon-btn {
+  background: linear-gradient(180deg, #243852 0%, #18273b 100%);
+  color: #c6def7;
+  border-color: rgba(130, 185, 245, 0.25);
+}
+
+.icon-btn:active {
+  transform: scale(0.94);
+}
+
+.icon-btn.active {
+  background: linear-gradient(180deg, #1b88d1 0%, #0e6ba8 100%);
+  color: #ffffff;
+  border-color: #1b88d1;
+}
+
+.icon-btn.saved-flash {
+  background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+  color: #ffffff;
+  border-color: #22c55e;
+}
+
+.icon-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+/* === パート1/10 終了 === */
+/* === パート2/10 水槽・傾きバー・操作ボタンCSS ＆ HTML構造（ジャイロボタン追加版） === */
+.tank-bezel {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  border-radius: 22px;
+  padding: 5px;
+  background: linear-gradient(145deg, #c2d2df 0%, #eef4f8 50%, #b8cad8 100%);
+  box-shadow:
+    inset 0 3px 8px rgba(18, 42, 66, 0.22),
+    0 2px 4px rgba(255, 255, 255, 0.8);
+  display: flex;
+  overflow: hidden;
+  transition: background 0.45s ease;
+}
+
+body.theme-deep .tank-bezel {
+  background: linear-gradient(145deg, #162436 0%, #2a405c 50%, #101c2b 100%);
+  box-shadow: inset 0 3px 10px rgba(0, 4, 12, 0.65);
+}
+
+.tank-viewport {
+  flex: 1;
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #dff3fc 0%, #a8ddf5 45%, #6abbe3 100%);
+  box-shadow: inset 0 0 24px rgba(10, 58, 92, 0.25);
+}
+
+canvas#gameCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.glass-reflection {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 18px;
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.12) 22%, rgba(255, 255, 255, 0) 45%),
+    radial-gradient(circle at 85% 90%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 40%);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.85);
+}
+
+body.theme-deep .glass-reflection {
+  background:
+    linear-gradient(115deg, rgba(185, 225, 255, 0.20) 0%, rgba(185, 225, 255, 0.05) 24%, rgba(255, 255, 255, 0) 46%);
+  box-shadow: inset 0 1px 2px rgba(160, 210, 255, 0.35);
+}
+
+.tilt-slider-area {
+  padding: 10px 8px 4px 8px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.tilt-meter-wrap {
+  width: 100%;
+  height: 18px;
+  background: rgba(160, 182, 200, 0.35);
+  border-radius: 99px;
+  position: relative;
+  box-shadow: inset 0 1px 3px rgba(20, 45, 70, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+}
+
+body.theme-deep .tilt-meter-wrap {
+  background: rgba(10, 20, 34, 0.65);
+  border-color: rgba(130, 185, 245, 0.25);
+}
+
+.tilt-meter-center {
+  position: absolute;
+  left: 50%;
+  top: 3px;
+  bottom: 3px;
+  width: 2px;
+  background: rgba(44, 72, 99, 0.35);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+body.theme-deep .tilt-meter-center {
+  background: rgba(160, 210, 255, 0.45);
+}
+
+.tilt-meter-thumb {
+  position: absolute;
+  top: 50%;
+  width: 34px;
+  height: 14px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, #ffffff 0%, #dce9f4 100%);
+  border: 1.5px solid #1b88d1;
+  box-shadow: 0 2px 5px rgba(14, 75, 125, 0.25);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.tilt-meter-thumb.is-level {
+  background: linear-gradient(180deg, #fffdf0 0%, #fef08a 100%);
+  border-color: #eab308;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.75), 0 1px 3px rgba(161, 98, 7, 0.25);
+}
+
+.controls-deck {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  padding-top: 6px;
+  flex-shrink: 0;
+}
+
+.pump-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.pressure-bar-bg {
+  width: 76%;
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(155, 178, 198, 0.38);
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(18, 42, 66, 0.16);
+}
+
+.pressure-bar-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #38bdf8 0%, #0284c7 65%, #f59e0b 100%);
+  transition: width 0.04s linear;
+}
+
+.pump-btn {
+  width: 100%;
+  height: 64px;
+  border-radius: 24px;
+  border: none;
+  cursor: pointer;
+  position: relative;
+  background: linear-gradient(180deg, #ffffff 0%, #e5eef5 75%, #d3e0eb 100%);
+  box-shadow:
+    0 7px 16px rgba(24, 52, 80, 0.16),
+    0 2px 4px rgba(24, 52, 80, 0.12),
+    inset 0 2px 2px rgba(255, 255, 255, 1),
+    inset 0 -3px 6px rgba(145, 170, 192, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.07s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.07s ease, background 0.35s ease;
+}
+
+body.theme-deep .pump-btn {
+  background: linear-gradient(180deg, #273c57 0%, #1b2b40 75%, #132032 100%);
+  box-shadow:
+    0 7px 18px rgba(0, 5, 14, 0.55),
+    inset 0 1px 2px rgba(180, 220, 255, 0.25),
+    inset 0 -3px 6px rgba(5, 10, 20, 0.65);
+}
+
+.pump-btn::before {
+  content: "";
+  width: 44px;
+  height: 22px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, rgba(215, 228, 240, 0.45) 0%, rgba(255, 255, 255, 0.7) 100%);
+  box-shadow: inset 0 1px 3px rgba(24, 52, 80, 0.12);
+}
+
+body.theme-deep .pump-btn::before {
+  background: linear-gradient(180deg, rgba(15, 26, 42, 0.65) 0%, rgba(45, 70, 102, 0.45) 100%);
+}
+
+.pump-btn::after {
+  content: "";
+  position: absolute;
+  width: 24px;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(27, 136, 209, 0.28);
+  transition: background 0.12s ease, width 0.12s ease;
+}
+
+.pump-btn.charging {
+  transform: translateY(3px) scale(0.985);
+}
+
+.pump-btn.charging::after {
+  width: 36px;
+  background: #38bdf8;
+}
+</style>
+</head>
+<body>
+<!-- === パート2/10 HTML構造 === -->
+<div class="app-shell">
+  <div class="console-body" id="consoleBody">
+    <header class="top-bar">
+      <button type="button" class="brand-theme-btn" id="themeBtn" aria-label="テーマ切替">AQUA RING</button>
+      <div class="hud-group">
+        <button type="button" class="icon-btn" id="saveBtn">セーブ</button>
+        <button type="button" class="icon-btn" id="loadBtn" disabled>ロード</button>
+        <button type="button" class="icon-btn" id="gyroBtn">ジャイロ</button>
+        <button type="button" class="icon-btn" id="soundBtn">♪</button>
+        <button type="button" class="icon-btn" id="stageBtn">ステージ</button>
+        <button type="button" class="icon-btn" id="resetBtn" aria-label="リセット">↻</button>
+      </div>
+    </header>
+
+    <div class="tank-bezel">
+      <div class="tank-viewport" id="tankViewport">
+        <canvas id="gameCanvas"></canvas>
+        <div class="glass-reflection"></div>
+      </div>
+    </div>
+
+    <div class="tilt-slider-area" id="tiltSliderArea">
+      <div class="tilt-meter-wrap" id="tiltMeterWrap">
+        <div class="tilt-meter-center"></div>
+        <div class="tilt-meter-thumb is-level" id="tiltThumb"></div>
+      </div>
+    </div>
+
+    <div class="controls-deck">
+      <div class="pump-unit">
+        <div class="pressure-bar-bg">
+          <div class="pressure-bar-fill" id="gaugeLeft"></div>
+        </div>
+        <button type="button" class="pump-btn" id="btnLeft" aria-label="ひだり"></button>
+      </div>
+
+      <div class="pump-unit">
+        <div class="pressure-bar-bg">
+          <div class="pressure-bar-fill" id="gaugeRight"></div>
+        </div>
+        <button type="button" class="pump-btn" id="btnRight" aria-label="みぎ"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// === パート2/10 終了 ===
+// === パート3/10 定数・状態管理・Web Audioサウンド合成（ジャイロ対応版） ===
+(function() {
+  "use strict";
+
+  const consoleBody = document.getElementById("consoleBody");
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+  const tankViewport = document.getElementById("tankViewport");
+
+  const saveBtn = document.getElementById("saveBtn");
+  const loadBtn = document.getElementById("loadBtn");
+  const gyroBtn = document.getElementById("gyroBtn");
+  const themeBtn = document.getElementById("themeBtn");
+  const soundBtn = document.getElementById("soundBtn");
+  const stageBtn = document.getElementById("stageBtn");
+  const resetBtn = document.getElementById("resetBtn");
+
+  const tiltSliderArea = document.getElementById("tiltSliderArea");
+  const tiltMeterWrap = document.getElementById("tiltMeterWrap");
+  const tiltThumb = document.getElementById("tiltThumb");
+
+  const btnLeft = document.getElementById("btnLeft");
+  const btnRight = document.getElementById("btnRight");
+  const gaugeLeft = document.getElementById("gaugeLeft");
+  const gaugeRight = document.getElementById("gaugeRight");
+
+  const SAVE_STORAGE_KEY = "aqua_ring_save_v1";
+  const RING_COUNT = 8;
+  const MAX_TILT = 0.65;
+  const RING_COLORS = new Array(
+    { main: "#ff5a6e", light: "#ff9aa7", dark: "#c92a40" },
+    { main: "#ff9f1c", light: "#ffcf86", dark: "#c76f00" },
+    { main: "#2ec4b6", light: "#8be8df", dark: "#17857b" },
+    { main: "#3a86ff", light: "#96beff", dark: "#1b56b8" },
+    { main: "#ff5a6e", light: "#ff9aa7", dark: "#c92a40" },
+    { main: "#ff9f1c", light: "#ffcf86", dark: "#c76f00" },
+    { main: "#2ec4b6", light: "#8be8df", dark: "#17857b" },
+    { main: "#3a86ff", light: "#96beff", dark: "#1b56b8" }
+  );
+
+  const CELEBRATION_COLORS = new Array(
+    "#ff5a6e", "#ff9f1c", "#ffd166", "#2ec4b6", "#3a86ff", "#b5179e", "#ffffff"
+  );
+
+  const DEEP_CELEBRATION_COLORS = new Array(
+    "#bae6fd", "#e0f2fe", "#fde68a", "#a7f3d0", "#ddd6fe", "#ffffff"
+  );
+
+  const state = {
+    width: 360,
+    height: 540,
+    dpr: 1,
+    stageIndex: 0,
+    totalStages: 5,
+    isDeepTheme: false,
+    gyroEnabled: false,
+    rings: new Array(),
+    pegs: new Array(),
+    bubbles: new Array(),
+    jetStreams: new Array(),
+    motes: new Array(),
+    marbles: new Array(),
+    celebrationParticles: new Array(),
+    celebrationGlow: 0,
+    causticsTime: 0,
+    hookedCount: 0,
+    allHookedTriggered: false,
+    tiltX: 0,
+    targetTiltX: 0,
+    isDraggingTank: false,
+    dragStartX: 0,
+    dragStartTilt: 0,
+    isDraggingSlider: false,
+    vortexL: 0,
+    vortexR: 0,
+    pumpL: { holding: false, holdTime: 0, charge: 0, activeJetPower: 0, nozzleRecoil: 0 },
+    pumpR: { holding: false, holdTime: 0, charge: 0, activeJetPower: 0, nozzleRecoil: 0 },
+    soundEnabled: true,
+    audioCtx: null
+  };
+
+  function ensureAudio() {
+    if (!state.soundEnabled) return null;
+    if (!state.audioCtx) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) {
+        state.audioCtx = new AudioContextClass();
+      }
+    }
+    if (state.audioCtx && state.audioCtx.state === "suspended") {
+      state.audioCtx.resume();
+    }
+    return state.audioCtx;
+  }
+
+  function playJetSound(power) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const p = Math.max(0.15, Math.min(1.0, power));
+    const bubbleCount = Math.floor(4 + p * 9);
+
+    const bufferSize = Math.floor(ac.sampleRate * (0.14 + p * 0.2));
+    const noiseBuffer = ac.createBuffer(1, bufferSize, ac.sampleRate);
+    const output = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      Reflect.set(output, i, (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.45)));
+    }
+
+    const whiteNoise = ac.createBufferSource();
+    whiteNoise.buffer = noiseBuffer;
+    const filter = ac.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(180 + p * 220, now);
+    filter.Q.setValueAtTime(2.5, now);
+
+    const noiseGain = ac.createGain();
+    noiseGain.gain.setValueAtTime(0.01, now);
+    noiseGain.gain.linearRampToValueAtTime(0.16 * p, now + 0.02);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14 + p * 0.18);
+
+    whiteNoise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(ac.destination);
+    whiteNoise.start(now);
+
+    for (let b = 0; b < bubbleCount; b++) {
+      const delay = b * (0.018 + Math.random() * 0.02);
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      const baseFreq = 260 + Math.random() * 260 + p * 140;
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(baseFreq, now + delay);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.9, now + delay + 0.055);
+
+      gain.gain.setValueAtTime(0.001, now + delay);
+      gain.gain.linearRampToValueAtTime(0.045 * p, now + delay + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + delay + 0.06);
+
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(now + delay);
+      osc.stop(now + delay + 0.065);
+    }
+  }
+// === パート3/10 終了 ===
+
+// === パート4/10 効果音合成・深海テーマ切替・セーブ＆ロード処理 ===
+  function playHookSound() {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(587.33, now);
+    osc.frequency.setValueAtTime(880, now + 0.07);
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.26);
+  }
+
+  function playClearFanfare() {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const notes = new Array(523.25, 659.25, 783.99, 1046.50);
+    for (let i = 0; i < notes.length; i++) {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      const start = now + i * 0.08;
+      const dur = i === notes.length - 1 ? 0.65 : 0.25;
+
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(Reflect.get(notes, i), start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(0.11, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + dur);
+
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(start);
+      osc.stop(start + dur + 0.02);
+    }
+  }
+
+  function playPumpClickSound() {
+    const ac = ensureAudio();
+    if (!ac) return;
+    const now = ac.currentTime;
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(75, now + 0.04);
+    gain.gain.setValueAtTime(0.06, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start(now);
+    osc.stop(now + 0.05);
+  }
+
+  soundBtn.classList.add("active");
+  soundBtn.addEventListener("click", function() {
+    state.soundEnabled = !state.soundEnabled;
+    if (state.soundEnabled) {
+      soundBtn.classList.add("active");
+      ensureAudio();
+      playPumpClickSound();
+    } else {
+      soundBtn.classList.remove("active");
+    }
+  });
+
+  themeBtn.addEventListener("click", function() {
+    ensureAudio();
+    playPumpClickSound();
+    state.isDeepTheme = !state.isDeepTheme;
+    if (state.isDeepTheme) {
+      document.body.classList.add("theme-deep");
+      themeBtn.classList.add("active");
+    } else {
+      document.body.classList.remove("theme-deep");
+      themeBtn.classList.remove("active");
+    }
+  });
+
+  function checkSavedDataAvailability() {
+    try {
+      const raw = window.localStorage.getItem(SAVE_STORAGE_KEY);
+      loadBtn.disabled = !raw;
+    } catch (err) {
+      loadBtn.disabled = true;
+    }
+  }
+
+  function saveGameSnapshot() {
+    try {
+      const serializedRings = new Array();
+      for (let i = 0; i < state.rings.length; i++) {
+        const r = Reflect.get(state.rings, i);
+        let pegIdx = -1;
+        if (r.hookedPeg) {
+          for (let p = 0; p < state.pegs.length; p++) {
+            if (Reflect.get(state.pegs, p) === r.hookedPeg) {
+              pegIdx = p;
+              break;
+            }
+          }
+        }
+        serializedRings.push({
+          rx: r.x / state.width,
+          ry: r.y / state.height,
+          vx: r.vx,
+          vy: r.vy,
+          angle: r.angle,
+          tiltPitch: r.tiltPitch,
+          pegIdx: pegIdx,
+          stackIndex: r.stackIndex
+        });
+      }
+
+      const payload = {
+        stageIndex: state.stageIndex,
+        targetTiltX: state.targetTiltX,
+        rings: serializedRings
+      };
+      window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
+      loadBtn.disabled = false;
+
+      saveBtn.classList.add("saved-flash");
+      setTimeout(function() {
+        saveBtn.classList.remove("saved-flash");
+      }, 450);
+    } catch (err) {
+      loadBtn.disabled = true;
+    }
+  }
+
+  function loadGameSnapshot() {
+    try {
+      const raw = window.localStorage.getItem(SAVE_STORAGE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+
+      state.stageIndex = Math.max(0, Math.min(state.totalStages - 1, data.stageIndex || 0));
+      state.targetTiltX = Math.max(-MAX_TILT, Math.min(MAX_TILT, data.targetTiltX || 0));
+      state.tiltX = state.targetTiltX;
+
+      buildStage(state.stageIndex);
+      initRings();
+
+      let restoredHooked = 0;
+      if (data.rings && data.rings.length === state.rings.length) {
+        for (let i = 0; i < state.rings.length; i++) {
+          const r = Reflect.get(state.rings, i);
+          const s = Reflect.get(data.rings, i);
+          r.x = (s.rx || 0.5) * state.width;
+          r.y = (s.ry || 0.8) * state.height;
+          r.vx = s.vx || 0;
+          r.vy = s.vy || 0;
+          r.angle = s.angle || 0;
+          r.tiltPitch = s.tiltPitch || 0;
+          r.stackIndex = s.stackIndex || 0;
+
+          if (s.pegIdx >= 0 && s.pegIdx < state.pegs.length) {
+            r.hookedPeg = Reflect.get(state.pegs, s.pegIdx);
+            restoredHooked++;
+          } else {
+            r.hookedPeg = null;
+          }
+        }
+      }
+      state.hookedCount = restoredHooked;
+      state.allHookedTriggered = restoredHooked === RING_COUNT;
+    } catch (err) {
+      checkSavedDataAvailability();
+    }
+  }
+
+  saveBtn.addEventListener("click", function() {
+    ensureAudio();
+    playPumpClickSound();
+    saveGameSnapshot();
+  });
+
+  loadBtn.addEventListener("click", function() {
+    ensureAudio();
+    playPumpClickSound();
+    loadGameSnapshot();
+  });
+// === パート4/10 終了 ===
+// === パート5/10 傾きバー（±5%真水平吸着）・ジャイロ制御・ボタン入力・全5ステージ構成 ===
+  function disableGyroMode() {
+    if (!state.gyroEnabled) return;
+    state.gyroEnabled = false;
+    gyroBtn.classList.remove("active");
+  }
+
+  function handleDeviceOrientation(e) {
+    if (!state.gyroEnabled) return;
+    if (e.gamma === null || typeof e.gamma !== "number") return;
+    // 左右の傾き（gamma: -40度〜+40度）を傾き量へ変換
+    let ratio = Math.max(-1, Math.min(1, e.gamma / 38));
+    if (Math.abs(ratio) <= 0.05) {
+      ratio = 0;
+    }
+    state.targetTiltX = ratio * MAX_TILT;
+  }
+
+  window.addEventListener("deviceorientation", handleDeviceOrientation);
+
+  gyroBtn.addEventListener("click", function() {
+    ensureAudio();
+    playPumpClickSound();
+
+    if (state.gyroEnabled) {
+      disableGyroMode();
+      state.targetTiltX = 0;
+      return;
+    }
+
+    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+      DeviceOrientationEvent.requestPermission().then(function(permissionState) {
+        if (permissionState === "granted") {
+          state.gyroEnabled = true;
+          gyroBtn.classList.add("active");
+        }
+      }).catch(function() {
+        disableGyroMode();
+      });
+    } else if (typeof window.DeviceOrientationEvent !== "undefined") {
+      state.gyroEnabled = true;
+      gyroBtn.classList.add("active");
+    }
+  });
+
+  function updateTiltFromSliderClientX(clientX) {
+    const rect = tiltMeterWrap.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    let ratio = ((clientX - rect.left) / rect.width) * 2 - 1;
+    ratio = Math.max(-1, Math.min(1, ratio));
+    if (Math.abs(ratio) <= 0.05) {
+      ratio = 0;
+    }
+    state.targetTiltX = ratio * MAX_TILT;
+  }
+
+  tiltSliderArea.addEventListener("pointerdown", function(e) {
+    e.preventDefault();
+    disableGyroMode();
+    state.isDraggingSlider = true;
+    updateTiltFromSliderClientX(e.clientX);
+  });
+
+  window.addEventListener("pointermove", function(e) {
+    if (state.isDraggingSlider) {
+      updateTiltFromSliderClientX(e.clientX);
+      return;
+    }
+    if (state.isDraggingTank) {
+      const dx = e.clientX - state.dragStartX;
+      const deltaAngle = (dx / (state.width * 0.6)) * MAX_TILT;
+      let nextTilt = Math.max(-MAX_TILT, Math.min(MAX_TILT, state.dragStartTilt + deltaAngle));
+      if (Math.abs(nextTilt / MAX_TILT) <= 0.05) {
+        nextTilt = 0;
+      }
+      state.targetTiltX = nextTilt;
+    }
+  });
+
+  window.addEventListener("pointerup", function() {
+    state.isDraggingSlider = false;
+    state.isDraggingTank = false;
+  });
+
+  tankViewport.addEventListener("pointerdown", function(e) {
+    disableGyroMode();
+    state.isDraggingTank = true;
+    state.dragStartX = e.clientX;
+    state.dragStartTilt = state.targetTiltX;
+  });
+
+  function bindPumpButton(btnElement, pumpState, side) {
+    const startPress = function(e) {
+      e.preventDefault();
+      ensureAudio();
+      if (pumpState.holding) return;
+      pumpState.holding = true;
+      pumpState.holdTime = 0;
+      pumpState.charge = 0.22;
+      pumpState.nozzleRecoil = 1.0;
+      btnElement.classList.add("charging");
+      playPumpClickSound();
+      triggerWaterJet(side, 0.34);
+    };
+
+    const endPress = function(e) {
+      if (e) e.preventDefault();
+      if (!pumpState.holding) return;
+      pumpState.holding = false;
+      btnElement.classList.remove("charging");
+
+      if (pumpState.holdTime > 0.14) {
+        const releasePower = Math.min(1.0, 0.35 + pumpState.charge * 0.75);
+        triggerWaterJet(side, releasePower);
+      }
+      pumpState.holdTime = 0;
+      pumpState.charge = 0;
+    };
+
+    btnElement.addEventListener("pointerdown", startPress);
+    btnElement.addEventListener("pointerup", endPress);
+    btnElement.addEventListener("pointerleave", endPress);
+    btnElement.addEventListener("pointercancel", endPress);
+  }
+
+  bindPumpButton(btnLeft, state.pumpL, "left");
+  bindPumpButton(btnRight, state.pumpR, "right");
+
+  window.addEventListener("keydown", function(e) {
+    if (e.repeat) return;
+    if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+      btnLeft.dispatchEvent(new PointerEvent("pointerdown"));
+    } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+      btnRight.dispatchEvent(new PointerEvent("pointerdown"));
+    }
+  });
+
+  window.addEventListener("keyup", function(e) {
+    if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+      btnLeft.dispatchEvent(new PointerEvent("pointerup"));
+    } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+      btnRight.dispatchEvent(new PointerEvent("pointerup"));
+    }
+  });
+
+  function buildStage(stageIdx) {
+    const w = state.width;
+    const h = state.height;
+    state.pegs = new Array();
+
+    if (stageIdx === 0) {
+      state.pegs.push({ baseX: w * 0.34, baseY: h * 0.64, length: h * 0.22, radius: 5.5, angle: -0.05 });
+      state.pegs.push({ baseX: w * 0.66, baseY: h * 0.56, length: h * 0.22, radius: 5.5, angle: 0.05 });
+    } else if (stageIdx === 1) {
+      state.pegs.push({ baseX: w * 0.50, baseY: h * 0.46, length: h * 0.20, radius: 5.5, angle: 0 });
+      state.pegs.push({ baseX: w * 0.25, baseY: h * 0.70, length: h * 0.19, radius: 5.5, angle: -0.08 });
+      state.pegs.push({ baseX: w * 0.75, baseY: h * 0.70, length: h * 0.19, radius: 5.5, angle: 0.08 });
+    } else if (stageIdx === 2) {
+      state.pegs.push({ baseX: w * 0.37, baseY: h * 0.44, length: h * 0.20, radius: 5.5, angle: 0.14 });
+      state.pegs.push({ baseX: w * 0.63, baseY: h * 0.68, length: h * 0.20, radius: 5.5, angle: -0.14 });
+    } else if (stageIdx === 3) {
+      state.pegs.push({ baseX: w * 0.20, baseY: h * 0.49, length: h * 0.19, radius: 5.5, angle: 0.12 });
+      state.pegs.push({ baseX: w * 0.80, baseY: h * 0.49, length: h * 0.19, radius: 5.5, angle: -0.12 });
+    } else {
+      state.pegs.push({ baseX: w * 0.47, baseY: h * 0.43, length: h * 0.18, radius: 5.5, angle: -0.06 });
+      state.pegs.push({ baseX: w * 0.53, baseY: h * 0.73, length: h * 0.18, radius: 5.5, angle: 0.06 });
+    }
+    updatePegGeometry();
+  }
+// === パート5/10 終了 ===
+// === パート6/10 環境アイテム・輪っか初期化・深海対応クリア演出（スコア表示削除版） ===
+  function initAmbientItems() {
+    const w = state.width;
+    const h = state.height;
+
+    state.motes = new Array();
+    for (let i = 0; i < 24; i++) {
+      state.motes.push({
+        x: Math.random() * w,
+        y: 45 + Math.random() * (h - 70),
+        r: 1.0 + Math.random() * 1.8,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.8 + Math.random() * 1.4,
+        alpha: 0.25 + Math.random() * 0.4
+      });
+    }
+
+    state.marbles = new Array(
+      { x: w * 0.44, vx: 0, r: 9.5, rot: 0 },
+      { x: w * 0.56, vx: 0, r: 9.5, rot: 0 }
+    );
+  }
+
+  function initRings() {
+    const w = state.width;
+    const h = state.height;
+    state.rings = new Array();
+    state.hookedCount = 0;
+    state.allHookedTriggered = false;
+    state.celebrationParticles = new Array();
+    state.celebrationGlow = 0;
+    state.vortexL = 0;
+    state.vortexR = 0;
+
+    const outerRadius = Math.max(15, Math.min(20, w * 0.052));
+    const innerRadius = outerRadius * 0.52;
+
+    for (let i = 0; i < RING_COUNT; i++) {
+      const colorSet = Reflect.get(RING_COLORS, i % RING_COLORS.length);
+      const spreadX = w * 0.22 + ((i + 0.5) / RING_COUNT) * (w * 0.56);
+      state.rings.push({
+        id: i,
+        x: spreadX + (Math.random() - 0.5) * 14,
+        y: h - 38 - (i % 2) * 20,
+        vx: (Math.random() - 0.5) * 15,
+        vy: 0,
+        angle: (Math.random() - 0.5) * 0.6,
+        omega: 0,
+        tiltPitch: (Math.random() - 0.5) * 0.8,
+        pitchVel: 0,
+        outerRadius: outerRadius,
+        innerRadius: innerRadius,
+        color: colorSet,
+        hookedPeg: null,
+        stackIndex: 0
+      });
+    }
+    updateScoreHUD();
+  }
+
+  function triggerClearCelebration() {
+    const w = state.width;
+    const h = state.height;
+    state.celebrationGlow = 1.0;
+    state.celebrationParticles = new Array();
+
+    const palette = state.isDeepTheme ? DEEP_CELEBRATION_COLORS : CELEBRATION_COLORS;
+    const count = state.isDeepTheme ? 110 : 95;
+
+    for (let i = 0; i < count; i++) {
+      const isStar = i % 3 === 0;
+      state.celebrationParticles.push({
+        x: w * 0.08 + Math.random() * (w * 0.84),
+        y: h - 10 + Math.random() * 40,
+        vx: (Math.random() - 0.5) * 90,
+        vy: -(140 + Math.random() * 260),
+        size: isStar ? (4.5 + Math.random() * 5.5) : (2.8 + Math.random() * 5.5),
+        color: Reflect.get(palette, Math.floor(Math.random() * palette.length)),
+        isStar: isStar,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 6,
+        alpha: 1.0
+      });
+    }
+    playClearFanfare();
+  }
+
+  function updateScoreHUD() {
+    if (state.hookedCount === RING_COUNT && !state.allHookedTriggered) {
+      state.allHookedTriggered = true;
+      triggerClearCelebration();
+    } else if (state.hookedCount < RING_COUNT) {
+      state.allHookedTriggered = false;
+    }
+  }
+
+  function triggerWaterJet(side, power) {
+    const w = state.width;
+    const h = state.height;
+    const nozzleX = side === "left" ? w * 0.22 : w * 0.78;
+    const nozzleY = h - 14;
+    const dirAngle = side === "left" ? -Math.PI * 0.44 : -Math.PI * 0.56;
+
+    if (side === "left") {
+      state.pumpL.activeJetPower = Math.max(state.pumpL.activeJetPower, power);
+      state.vortexL = Math.min(1.8, state.vortexL + power * 0.95);
+    } else {
+      state.pumpR.activeJetPower = Math.max(state.pumpR.activeJetPower, power);
+      state.vortexR = Math.min(1.8, state.vortexR + power * 0.95);
+    }
+
+    playJetSound(power);
+
+    state.jetStreams.push({
+      x: nozzleX,
+      y: nozzleY,
+      vx: Math.cos(dirAngle) * (240 + power * 360),
+      vy: Math.sin(dirAngle) * (320 + power * 480),
+      power: power,
+      radius: 46 + power * 36,
+      life: 1.0,
+      decay: 1.55 - power * 0.35
+    });
+
+    const bubbleCount = Math.floor(10 + power * 24);
+    for (let i = 0; i < bubbleCount; i++) {
+      const spread = (Math.random() - 0.5) * 0.42;
+      const speed = (160 + Math.random() * 260) * (0.55 + power * 0.75);
+      const angle = dirAngle + spread;
+      state.bubbles.push({
+        x: nozzleX + (Math.random() - 0.5) * 14,
+        y: nozzleY - Math.random() * 8,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        r: 1.8 + Math.random() * (3.2 + power * 2.5),
+        wobblePhase: Math.random() * Math.PI * 2,
+        wobbleSpeed: 5 + Math.random() * 6,
+        alpha: 0.65 + Math.random() * 0.3
+      });
+    }
+  }
+// === パート6/10 終了 ===
+// === パート7/10 物理シミュレーション（環境・対流・スケール統一版） ===
+  function updateEnvironmentItems(dt) {
+    const w = state.width;
+    const h = state.height;
+
+    const degVisual = (state.tiltX / MAX_TILT) * 4.5;
+    consoleBody.style.transform = "scale(0.985) rotate(" + degVisual.toFixed(2) + "deg)";
+
+    state.vortexL = Math.max(0, state.vortexL - dt * 0.48);
+    state.vortexR = Math.max(0, state.vortexR - dt * 0.48);
+
+    const flowX = Math.sin(state.tiltX) * 65;
+    for (let i = 0; i < state.motes.length; i++) {
+      const m = Reflect.get(state.motes, i);
+      m.phase += m.speed * dt;
+      m.x += (flowX + Math.sin(m.phase) * 10) * dt;
+      m.y += Math.cos(m.phase * 0.8) * 6 * dt;
+      if (m.x < 10) m.x = w - 10;
+      if (m.x > w - 10) m.x = 10;
+      if (m.y < 42) m.y = h - 26;
+      if (m.y > h - 26) m.y = 42;
+    }
+
+    const accel = Math.sin(state.tiltX) * 420;
+    for (let i = 0; i < state.marbles.length; i++) {
+      const mb = Reflect.get(state.marbles, i);
+      mb.vx += accel * dt;
+      mb.vx *= Math.pow(0.35, dt);
+      mb.x += mb.vx * dt;
+      mb.rot += (mb.vx * dt) / mb.r;
+
+      const minX = mb.r + 12;
+      const maxX = w - mb.r - 12;
+      if (mb.x < minX) {
+        mb.x = minX;
+        mb.vx = Math.abs(mb.vx) * 0.45;
+      } else if (mb.x > maxX) {
+        mb.x = maxX;
+        mb.vx = -Math.abs(mb.vx) * 0.45;
+      }
+    }
+
+    if (state.marbles.length >= 2) {
+      const m0 = Reflect.get(state.marbles, 0);
+      const m1 = Reflect.get(state.marbles, 1);
+      const dx = m1.x - m0.x;
+      const minDist = m0.r + m1.r;
+      if (Math.abs(dx) < minDist) {
+        const sign = dx >= 0 ? 1 : -1;
+        const overlap = (minDist - Math.abs(dx)) * 0.5;
+        m0.x -= sign * overlap;
+        m1.x += sign * overlap;
+        const avgV = (m0.vx + m1.vx) * 0.5;
+        const relV = (m0.vx - m1.vx) * 0.65;
+        m0.vx = avgV - relV;
+        m1.vx = avgV + relV;
+      }
+    }
+  }
+
+  function getConvectionVelocity(x, y) {
+    const nx = Math.max(0, Math.min(1, x / state.width));
+    const ny = Math.max(0, Math.min(1, (y - 38) / (state.height - 56)));
+    let vx = 0;
+    let vy = 0;
+
+    if (state.vortexL > 0.01) {
+      const pL = state.vortexL;
+      const cxL = nx - 0.42;
+      const cyL = ny - 0.48;
+      vx += -cyL * 145 * pL;
+      vy += cxL * 130 * pL;
+    }
+
+    if (state.vortexR > 0.01) {
+      const pR = state.vortexR;
+      const cxR = nx - 0.58;
+      const cyR = ny - 0.48;
+      vx += cyR * 145 * pR;
+      vy += -cxR * 130 * pR;
+    }
+
+    return { vx: vx, vy: vy };
+  }
+
+  function stepPhysics(dt) {
+    const w = state.width;
+    const h = state.height;
+
+    state.tiltX += (state.targetTiltX - state.tiltX) * Math.min(1, dt * 12);
+    const tiltPercent = 50 + (state.tiltX / MAX_TILT) * 44;
+    tiltThumb.style.left = tiltPercent.toFixed(1) + "%";
+
+    updateEnvironmentItems(dt);
+
+    if (state.pumpL.holding) {
+      state.pumpL.holdTime += dt;
+      state.pumpL.charge = Math.min(1.0, state.pumpL.charge + dt * 1.35);
+    }
+    if (state.pumpR.holding) {
+      state.pumpR.holdTime += dt;
+      state.pumpR.charge = Math.min(1.0, state.pumpR.charge + dt * 1.35);
+    }
+
+    gaugeLeft.style.width = Math.round(state.pumpL.charge * 100) + "%";
+    gaugeRight.style.width = Math.round(state.pumpR.charge * 100) + "%";
+
+    state.pumpL.activeJetPower = Math.max(0, state.pumpL.activeJetPower - dt * 2.6);
+    state.pumpR.activeJetPower = Math.max(0, state.pumpR.activeJetPower - dt * 2.6);
+    state.pumpL.nozzleRecoil = Math.max(0, state.pumpL.nozzleRecoil - dt * 5.0);
+    state.pumpR.nozzleRecoil = Math.max(0, state.pumpR.nozzleRecoil - dt * 5.0);
+
+    for (let i = state.jetStreams.length - 1; i >= 0; i--) {
+      const jet = Reflect.get(state.jetStreams, i);
+      jet.x += jet.vx * dt;
+      jet.y += jet.vy * dt;
+      jet.vx *= Math.pow(0.22, dt);
+      jet.vy *= Math.pow(0.28, dt);
+      jet.radius += 28 * dt;
+      jet.life -= jet.decay * dt;
+      if (jet.life <= 0 || jet.y < 24) {
+        state.jetStreams.splice(i, 1);
+      }
+    }
+
+    for (let i = state.bubbles.length - 1; i >= 0; i--) {
+      const b = Reflect.get(state.bubbles, i);
+      const conv = getConvectionVelocity(b.x, b.y);
+      b.wobblePhase += b.wobbleSpeed * dt;
+      b.vx *= Math.pow(0.08, dt);
+      b.vy = b.vy * Math.pow(0.15, dt) - 115 * dt;
+      b.x += (b.vx + conv.vx * 0.45 + Math.sin(b.wobblePhase) * 24 + Math.sin(state.tiltX) * 40) * dt;
+      b.y += (b.vy + conv.vy * 0.35) * dt;
+
+      if (b.y < 32 || b.x < 8 || b.x > w - 8) {
+        state.bubbles.splice(i, 1);
+      }
+    }
+  }
+// === パート7/10 終了 ===
+// === パート8/10 輪っか物理演算・先端ゲート判定・衝突処理 ===
+  function stepRingsPhysics(dt) {
+    const w = state.width;
+    const h = state.height;
+
+    if (state.celebrationGlow > 0.01) {
+      state.celebrationGlow *= Math.pow(0.45, dt);
+    }
+    for (let i = state.celebrationParticles.length - 1; i >= 0; i--) {
+      const pt = Reflect.get(state.celebrationParticles, i);
+      pt.x += (pt.vx + Math.sin(state.causticsTime * 4 + i) * 25) * dt;
+      pt.y += pt.vy * dt;
+      pt.vy *= Math.pow(0.65, dt);
+      pt.rot += pt.rotSpeed * dt;
+      pt.alpha -= dt * 0.35;
+      if (pt.alpha <= 0 || pt.y < -10) {
+        state.celebrationParticles.splice(i, 1);
+      }
+    }
+
+    const effectiveGravity = 195;
+    const gx = Math.sin(state.tiltX) * effectiveGravity * 1.45;
+    const gy = Math.cos(state.tiltX) * effectiveGravity;
+    let currentHooked = 0;
+
+    for (let i = 0; i < state.rings.length; i++) {
+      const ring = Reflect.get(state.rings, i);
+
+      if (ring.hookedPeg) {
+        const peg = ring.hookedPeg;
+        const pegDirX = Math.sin(peg.angle);
+        const pegDirY = -Math.cos(peg.angle);
+        const stackOffset = Math.min(peg.length - 18, 13 + ring.stackIndex * 11.0);
+        const targetX = peg.baseX + pegDirX * stackOffset;
+        const targetY = peg.baseY + pegDirY * stackOffset;
+
+        ring.x += (targetX - ring.x) * Math.min(1, dt * 16);
+        ring.y += (targetY - ring.y) * Math.min(1, dt * 16);
+        ring.vx = 0;
+        ring.vy = 0;
+        ring.omega = 0;
+        ring.angle += (peg.angle - ring.angle) * Math.min(1, dt * 12);
+        ring.tiltPitch += (0.92 - ring.tiltPitch) * Math.min(1, dt * 10);
+        currentHooked++;
+        continue;
+      }
+
+      let jetPushX = 0;
+      let jetPushY = 0;
+      let torqueAdd = 0;
+
+      for (let j = 0; j < state.jetStreams.length; j++) {
+        const jet = Reflect.get(state.jetStreams, j);
+        const dx = ring.x - jet.x;
+        const dy = ring.y - jet.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < jet.radius + ring.outerRadius) {
+          const factor = (1 - dist / (jet.radius + ring.outerRadius)) * jet.life * jet.power;
+          const swirlX = (dx / (dist + 1)) * 120 * factor;
+          jetPushX += (jet.vx * 1.35 + swirlX) * factor * dt * 5.2;
+          jetPushY += jet.vy * 1.45 * factor * dt * 5.2;
+          torqueAdd += Math.max(-1.4, Math.min(1.4, dx * 0.03)) * factor * dt * 4.5;
+          ring.pitchVel += (Math.random() - 0.5) * 3.0 * factor * dt;
+        }
+      }
+
+      const conv = getConvectionVelocity(ring.x, ring.y);
+      ring.vx += gx * dt + jetPushX + conv.vx * dt * 1.35;
+      ring.vy += gy * dt + jetPushY + conv.vy * dt * 1.15;
+      ring.vx += Math.sin(ring.angle) * Math.abs(ring.vy) * 0.55 * dt * 2.2;
+
+      const drag = Math.pow(0.16, dt);
+      ring.vx *= drag;
+      ring.vy *= drag;
+      ring.x += ring.vx * dt;
+      ring.y += ring.vy * dt;
+
+      ring.omega += (-Math.sin(ring.angle) * 2.8) * dt + torqueAdd;
+      ring.omega *= Math.pow(0.06, dt);
+      ring.omega = Math.max(-3.6, Math.min(3.6, ring.omega));
+      ring.angle += ring.omega * dt;
+
+      ring.pitchVel += (-Math.sin(ring.tiltPitch) * 3.5) * dt;
+      ring.pitchVel *= Math.pow(0.10, dt);
+      ring.pitchVel = Math.max(-4.0, Math.min(4.0, ring.pitchVel));
+      ring.tiltPitch += ring.pitchVel * dt;
+
+      for (let p = 0; p < state.pegs.length; p++) {
+        const peg = Reflect.get(state.pegs, p);
+        const pegDirX = Math.sin(peg.angle);
+        const pegDirY = -Math.cos(peg.angle);
+        const relX = ring.x - peg.tipX;
+        const relY = ring.y - peg.tipY;
+
+        const alongDist = relX * pegDirX + relY * pegDirY;
+        const perpDist = Math.abs(relX * (-pegDirY) + relY * pegDirX);
+
+        if (perpDist < ring.innerRadius * 0.95 && alongDist > -3.0 && alongDist < ring.innerRadius * 0.85 && ring.vy > -35) {
+          let existingCount = 0;
+          for (let k = 0; k < state.rings.length; k++) {
+            const other = Reflect.get(state.rings, k);
+            if (other.hookedPeg === peg) existingCount++;
+          }
+          ring.hookedPeg = peg;
+          ring.stackIndex = existingCount;
+          playHookSound();
+          currentHooked++;
+          break;
+        }
+
+        if (!ring.hookedPeg) {
+          const segDx = peg.baseX - peg.tipX;
+          const segDy = peg.baseY - peg.tipY;
+          const segLenSq = segDx * segDx + segDy * segDy;
+          const t = Math.max(0, Math.min(1, ((ring.x - peg.tipX) * segDx + (ring.y - peg.tipY) * segDy) / segLenSq));
+          const projX = peg.tipX + t * segDx;
+          const projY = peg.tipY + t * segDy;
+          const distSeg = Math.hypot(ring.x - projX, ring.y - projY);
+          const minDist = ring.outerRadius * 0.72 + peg.radius;
+
+          if (distSeg < minDist && distSeg > 0.001 && t > 0.04) {
+            const nx = (ring.x - projX) / distSeg;
+            const ny = (ring.y - projY) / distSeg;
+            ring.x = projX + nx * minDist;
+            ring.y = projY + ny * minDist;
+            ring.vx += nx * 45;
+            ring.vy += ny * 25;
+          }
+        }
+      }
+
+      const margin = ring.outerRadius + 6;
+      const topLimit = 40 + ring.outerRadius;
+      const bottomLimit = h - 18 - ring.outerRadius;
+
+      if (ring.x < margin) {
+        ring.x = margin;
+        ring.vx = Math.abs(ring.vx) * 0.35;
+        ring.omega *= 0.5;
+      } else if (ring.x > w - margin) {
+        ring.x = w - margin;
+        ring.vx = -Math.abs(ring.vx) * 0.35;
+        ring.omega *= 0.5;
+      }
+
+      if (ring.y < topLimit) {
+        ring.y = topLimit;
+        if (ring.vy < 0) ring.vy = 0;
+        ring.vx *= 0.65;
+      } else if (ring.y > bottomLimit) {
+        ring.y = bottomLimit;
+        ring.vy = -Math.abs(ring.vy) * 0.2;
+        ring.vx *= 0.82;
+        ring.omega *= 0.4;
+        ring.angle *= 0.90;
+      }
+    }
+
+    for (let i = 0; i < state.rings.length; i++) {
+      for (let j = i + 1; j < state.rings.length; j++) {
+        const rA = Reflect.get(state.rings, i);
+        const rB = Reflect.get(state.rings, j);
+        if (rA.hookedPeg && rB.hookedPeg) continue;
+
+        const dx = rB.x - rA.x;
+        const dy = rB.y - rA.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = (rA.outerRadius + rB.outerRadius) * 0.86;
+
+        if (dist < minDist && dist > 0.001) {
+          const overlap = minDist - dist;
+          const nx = dx / dist;
+          const ny = dy / dist;
+
+          if (rA.hookedPeg && !rB.hookedPeg) {
+            rB.x += nx * overlap;
+            rB.y += ny * overlap;
+            rB.vx += nx * 42;
+            rB.vy += ny * 42;
+          } else if (!rA.hookedPeg && rB.hookedPeg) {
+            rA.x -= nx * overlap;
+            rA.y -= ny * overlap;
+            rA.vx -= nx * 42;
+            rA.vy -= ny * 42;
+          } else {
+            rA.x -= nx * (overlap * 0.5);
+            rA.y -= ny * (overlap * 0.5);
+            rB.x += nx * (overlap * 0.5);
+            rB.y += ny * (overlap * 0.5);
+            rA.vx -= nx * 20;
+            rA.vy -= ny * 20;
+            rB.vx += nx * 20;
+            rB.vy += ny * 20;
+            rA.omega *= 0.7;
+            rB.omega *= 0.7;
+          }
+        }
+      }
+    }
+
+    if (currentHooked !== state.hookedCount) {
+      state.hookedCount = currentHooked;
+      updateScoreHUD();
+    }
+  }
+// === パート8/10 終了 ===
+// === パート9/10 描画エンジン前半（昼／深海の海・月光・クリア後光・大錦ビー玉・水面左端補正版） ===
+  function updatePegGeometry() {
+    for (let i = 0; i < state.pegs.length; i++) {
+      const peg = Reflect.get(state.pegs, i);
+      peg.tipX = peg.baseX + Math.sin(peg.angle) * peg.length;
+      peg.tipY = peg.baseY - Math.cos(peg.angle) * peg.length;
+    }
+  }
+
+  function drawStar(x, y, r, rot, color, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      ctx.lineTo(Math.cos(a + Math.PI / 4) * (r * 0.32), Math.sin(a + Math.PI / 4) * (r * 0.32));
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawMarbles() {
+    const h = state.height;
+    const floorY = h - 18;
+    for (let i = 0; i < state.marbles.length; i++) {
+      const mb = Reflect.get(state.marbles, i);
+      const cy = floorY - mb.r + 1;
+      const r = mb.r;
+      const isCoolTone = i % 2 === 1;
+      const ribbonA = isCoolTone ? "rgba(46, 196, 182, 0.90)" : "rgba(255, 200, 25, 0.90)";
+      const ribbonB = isCoolTone ? "rgba(38, 118, 245, 0.92)" : "rgba(235, 42, 58, 0.92)";
+
+      ctx.save();
+      ctx.translate(mb.x, cy);
+
+      ctx.beginPath();
+      ctx.ellipse(0, r - 1, r * 0.92, 3.2, 0, 0, Math.PI * 2);
+      ctx.fillStyle = state.isDeepTheme ? "rgba(0, 5, 15, 0.45)" : "rgba(18, 42, 68, 0.26)";
+      ctx.fill();
+
+      const clearGrad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 1, 0, 0, r);
+      clearGrad.addColorStop(0, "rgba(255, 255, 255, 0.48)");
+      clearGrad.addColorStop(0.65, "rgba(220, 246, 255, 0.24)");
+      clearGrad.addColorStop(1, "rgba(15, 65, 105, 0.38)");
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = clearGrad;
+      ctx.fill();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.92, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.rotate(mb.rot + i * 1.1);
+
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.85, -r * 0.35);
+      ctx.bezierCurveTo(-r * 0.2, -r * 0.75, r * 0.25, r * 0.75, r * 0.85, r * 0.25);
+      ctx.strokeStyle = ribbonA;
+      ctx.lineWidth = r * 0.55;
+      ctx.lineCap = "round";
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.8, r * 0.32);
+      ctx.bezierCurveTo(-r * 0.15, r * 0.65, r * 0.2, -r * 0.68, r * 0.82, -r * 0.28);
+      ctx.strokeStyle = ribbonB;
+      ctx.lineWidth = r * 0.50;
+      ctx.lineCap = "round";
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.65, 0);
+      ctx.bezierCurveTo(-r * 0.1, -r * 0.32, r * 0.15, r * 0.32, r * 0.65, 0);
+      ctx.strokeStyle = "rgba(255, 252, 245, 0.88)";
+      ctx.lineWidth = r * 0.22;
+      ctx.lineCap = "round";
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.strokeStyle = state.isDeepTheme ? "rgba(190, 230, 255, 0.78)" : "rgba(255, 255, 255, 0.68)";
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(-r * 0.34, -r * 0.34, r * 0.28, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  function renderBackgroundAndSurface() {
+    const w = state.width;
+    const h = state.height;
+    const deep = state.isDeepTheme;
+    ctx.clearRect(0, 0, w, h);
+
+    const waterGrad = ctx.createLinearGradient(0, 0, 0, h);
+    if (deep) {
+      waterGrad.addColorStop(0, "#1c3b63");
+      waterGrad.addColorStop(0.22, "#132a4a");
+      waterGrad.addColorStop(0.62, "#0b1a30");
+      waterGrad.addColorStop(1, "#060e1c");
+    } else {
+      waterGrad.addColorStop(0, "#e6f6fd");
+      waterGrad.addColorStop(0.14, "#bce6f9");
+      waterGrad.addColorStop(0.55, "#7ec8ec");
+      waterGrad.addColorStop(1, "#4ba3d3");
+    }
+    ctx.fillStyle = waterGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    for (let i = 0; i < 5; i++) {
+      const rayX = w * (0.15 + i * 0.18) + Math.sin(state.causticsTime * 0.9 + i * 1.4) * 28;
+      const topW = 24 + Math.sin(state.causticsTime * 1.3 + i) * 8;
+      const botW = 75 + Math.cos(state.causticsTime * 1.1 + i) * 18;
+
+      const rayGrad = ctx.createLinearGradient(rayX, 34, rayX + state.tiltX * 95, h * 0.85);
+      if (deep) {
+        rayGrad.addColorStop(0, "rgba(170, 215, 255, 0.22)");
+        rayGrad.addColorStop(0.6, "rgba(110, 175, 245, 0.08)");
+        rayGrad.addColorStop(1, "rgba(110, 175, 245, 0)");
+      } else {
+        rayGrad.addColorStop(0, "rgba(255, 255, 255, 0.24)");
+        rayGrad.addColorStop(0.6, "rgba(210, 245, 255, 0.08)");
+        rayGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+      }
+
+      ctx.fillStyle = rayGrad;
+      ctx.beginPath();
+      ctx.moveTo(rayX - topW * 0.5, 34);
+      ctx.lineTo(rayX + topW * 0.5, 34);
+      ctx.lineTo(rayX + botW * 0.5 + state.tiltX * 85, h * 0.85);
+      ctx.lineTo(rayX - botW * 0.5 + state.tiltX * 85, h * 0.85);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    if (state.celebrationGlow > 0.01) {
+      const aura = ctx.createRadialGradient(w * 0.5, h * 0.45, 10, w * 0.5, h * 0.45, w * 0.78);
+      if (deep) {
+        aura.addColorStop(0, "rgba(215, 240, 255, " + (state.celebrationGlow * 0.55).toFixed(2) + ")");
+        aura.addColorStop(0.5, "rgba(120, 195, 255, " + (state.celebrationGlow * 0.28).toFixed(2) + ")");
+        aura.addColorStop(1, "rgba(120, 195, 255, 0)");
+      } else {
+        aura.addColorStop(0, "rgba(255, 250, 210, " + (state.celebrationGlow * 0.65).toFixed(2) + ")");
+        aura.addColorStop(0.5, "rgba(180, 240, 255, " + (state.celebrationGlow * 0.3).toFixed(2) + ")");
+        aura.addColorStop(1, "rgba(255, 255, 255, 0)");
+      }
+      ctx.fillStyle = aura;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    const surfaceBaseY = 38;
+    const tiltOffsetY = Math.sin(state.tiltX) * (w * 0.38);
+    const waveAmp = 2.4 + (state.pumpL.activeJetPower + state.pumpR.activeJetPower) * 2.5;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(w, 0);
+    ctx.lineTo(w, surfaceBaseY + tiltOffsetY);
+    for (let x = w; x >= 0; x -= 12) {
+      const ratio = (x / w) - 0.5;
+      const wy = surfaceBaseY + ratio * 2 * tiltOffsetY + Math.sin(x * 0.045 + state.causticsTime * 3.5) * waveAmp;
+      ctx.lineTo(x, wy);
+    }
+    const leftEdgeY = surfaceBaseY - tiltOffsetY + Math.sin(state.causticsTime * 3.5) * waveAmp;
+    ctx.lineTo(0, leftEdgeY);
+    ctx.closePath();
+
+    const airGrad = ctx.createLinearGradient(0, 0, 0, 56);
+    if (deep) {
+      airGrad.addColorStop(0, "rgba(22, 42, 70, 0.94)");
+      airGrad.addColorStop(1, "rgba(35, 68, 110, 0.85)");
+    } else {
+      airGrad.addColorStop(0, "rgba(246, 252, 255, 0.94)");
+      airGrad.addColorStop(1, "rgba(222, 243, 253, 0.80)");
+    }
+    ctx.fillStyle = airGrad;
+    ctx.fill();
+    ctx.strokeStyle = deep ? "rgba(185, 225, 255, 0.78)" : "#ffffff";
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    ctx.restore();
+
+    for (let i = 0; i < state.motes.length; i++) {
+      const m = Reflect.get(state.motes, i);
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      ctx.fillStyle = deep
+        ? "rgba(200, 232, 255, " + (m.alpha * 1.15).toFixed(2) + ")"
+        : "rgba(255, 255, 255, " + m.alpha.toFixed(2) + ")";
+      ctx.fill();
+    }
+  }
+// === パート9/10 終了 ===
+// === パート10/10 前景レイヤー描画・イベント・メインループ・終了タグ（iOS互換角丸対応版） ===
+  function drawNozzle(x, y, recoil, power) {
+    ctx.save();
+    const pressOffset = recoil * 3.5;
+    ctx.fillStyle = state.isDeepTheme ? "rgba(180, 215, 250, 0.72)" : "rgba(235, 246, 255, 0.85)";
+    ctx.strokeStyle = state.isDeepTheme ? "rgba(210, 235, 255, 0.85)" : "rgba(255, 255, 255, 0.95)";
+    ctx.lineWidth = 1.5;
+
+    const nx = x - 16;
+    const ny = y - 5 + pressOffset;
+    const nw = 32;
+    const nh = 9;
+    const nr = 4;
+
+    ctx.beginPath();
+    ctx.moveTo(nx + nr, ny);
+    ctx.lineTo(nx + nw - nr, ny);
+    ctx.arcTo(nx + nw, ny, nx + nw, ny + nr, nr);
+    ctx.lineTo(nx + nw, ny + nh - nr);
+    ctx.arcTo(nx + nw, ny + nh, nx + nw - nr, ny + nh, nr);
+    ctx.lineTo(nx + nr, ny + nh);
+    ctx.arcTo(nx, ny + nh, nx, ny + nh - nr, nr);
+    ctx.lineTo(nx, ny + nr);
+    ctx.arcTo(nx, ny, nx + nr, ny, nr);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (power > 0.05) {
+      const glow = ctx.createRadialGradient(x, y - 6, 1, x, y - 14, 26);
+      glow.addColorStop(0, "rgba(215, 242, 255, " + (0.65 * power).toFixed(2) + ")");
+      glow.addColorStop(1, "rgba(215, 242, 255, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, y - 10, 26, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawPeg(peg) {
+    ctx.save();
+    ctx.lineCap = "round";
+
+    ctx.beginPath();
+    ctx.arc(peg.baseX, peg.baseY + 4, 11, 0, Math.PI * 2);
+    ctx.fillStyle = state.isDeepTheme ? "rgba(180, 220, 255, 0.25)" : "rgba(255, 255, 255, 0.35)";
+    ctx.fill();
+    ctx.strokeStyle = state.isDeepTheme ? "rgba(195, 230, 255, 0.65)" : "rgba(255, 255, 255, 0.72)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(peg.baseX, peg.baseY);
+    ctx.lineTo(peg.tipX, peg.tipY);
+    ctx.strokeStyle = state.isDeepTheme ? "rgba(205, 235, 255, 0.68)" : "rgba(255, 255, 255, 0.72)";
+    ctx.lineWidth = peg.radius * 2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(peg.baseX - 1.5, peg.baseY);
+    ctx.lineTo(peg.tipX - 1.5, peg.tipY);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.95)";
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(peg.tipX, peg.tipY, peg.radius * 0.85, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawRing(ring, halfMode) {
+    ctx.save();
+    const clearBounce = state.allHookedTriggered ? Math.abs(Math.sin(state.causticsTime * 5 + ring.id * 0.4)) * 3.5 : 0;
+    ctx.translate(ring.x, ring.y - clearBounce);
+    ctx.rotate(ring.angle);
+
+    const scaleY = Math.max(0.55, Math.abs(Math.cos(ring.tiltPitch)));
+    ctx.scale(1, scaleY);
+
+    const outerR = ring.outerRadius;
+    const midR = (outerR + ring.innerRadius) * 0.5;
+    const tubeWidth = (outerR - ring.innerRadius) * (1.08 / Math.sqrt(scaleY));
+
+    let startAng = 0;
+    let endAng = Math.PI * 2;
+    if (halfMode === -1) {
+      startAng = Math.PI;
+      endAng = Math.PI * 2;
+    } else if (halfMode === 1) {
+      startAng = 0;
+      endAng = Math.PI;
+    }
+
+    if (halfMode !== 1) {
+      ctx.beginPath();
+      ctx.arc(2, 5, midR, startAng, endAng);
+      ctx.strokeStyle = state.isDeepTheme ? "rgba(0, 6, 18, 0.35)" : "rgba(10, 48, 82, 0.20)";
+      ctx.lineWidth = tubeWidth;
+      ctx.stroke();
+    }
+
+    ctx.beginPath();
+    ctx.arc(0, 2.2 / scaleY, midR, startAng, endAng);
+    ctx.strokeStyle = ring.color.dark;
+    ctx.lineWidth = tubeWidth;
+    if (halfMode !== 0) ctx.lineCap = "butt";
+    ctx.stroke();
+
+    const ringGrad = ctx.createLinearGradient(-outerR, -outerR, outerR, outerR);
+    ringGrad.addColorStop(0, ring.color.light);
+    ringGrad.addColorStop(0.5, ring.color.main);
+    ringGrad.addColorStop(1, ring.color.dark);
+
+    ctx.beginPath();
+    ctx.arc(0, 0, midR, startAng, endAng);
+    ctx.strokeStyle = ringGrad;
+    ctx.lineWidth = tubeWidth * 0.96;
+    if (halfMode !== 0) ctx.lineCap = "butt";
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, -0.8 / scaleY, midR, startAng, endAng);
+    ctx.strokeStyle = ring.color.light;
+    ctx.globalAlpha = state.isDeepTheme ? 0.58 : 0.45;
+    ctx.lineWidth = tubeWidth * 0.46;
+    if (halfMode !== 0) ctx.lineCap = "butt";
+    ctx.stroke();
+    ctx.globalAlpha = 1.0;
+
+    if (halfMode !== 1) {
+      ctx.beginPath();
+      ctx.arc(0, -1.0 / scaleY, midR - tubeWidth * 0.08, -Math.PI * 0.82, -Math.PI * 0.18);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.88)";
+      ctx.lineWidth = 2.1;
+      ctx.lineCap = "round";
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function renderForegroundObjects() {
+    const w = state.width;
+    const h = state.height;
+
+    if (Math.abs(state.targetTiltX) < 0.035) {
+      tiltThumb.classList.add("is-level");
+    } else {
+      tiltThumb.classList.remove("is-level");
+    }
+
+    const floorGrad = ctx.createLinearGradient(0, h - 22, 0, h);
+    if (state.isDeepTheme) {
+      floorGrad.addColorStop(0, "rgba(140, 190, 240, 0.22)");
+      floorGrad.addColorStop(1, "rgba(4, 10, 22, 0.65)");
+    } else {
+      floorGrad.addColorStop(0, "rgba(255, 255, 255, 0.45)");
+      floorGrad.addColorStop(1, "rgba(25, 75, 115, 0.35)");
+    }
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, h - 18, w, 18);
+
+    drawMarbles();
+    drawNozzle(w * 0.22, h - 16, state.pumpL.nozzleRecoil, state.pumpL.activeJetPower);
+    drawNozzle(w * 0.78, h - 16, state.pumpR.nozzleRecoil, state.pumpR.activeJetPower);
+
+    const hookedRings = new Array();
+    const freeRings = new Array();
+    for (let i = 0; i < state.rings.length; i++) {
+      const r = Reflect.get(state.rings, i);
+      if (r.hookedPeg) {
+        hookedRings.push(r);
+      } else {
+        freeRings.push(r);
+      }
+    }
+    hookedRings.sort(function(a, b) {
+      return a.stackIndex - b.stackIndex;
+    });
+
+    for (let i = 0; i < hookedRings.length; i++) {
+      drawRing(Reflect.get(hookedRings, i), -1);
+    }
+
+    updatePegGeometry();
+    for (let i = 0; i < state.pegs.length; i++) {
+      drawPeg(Reflect.get(state.pegs, i));
+    }
+
+    for (let i = 0; i < hookedRings.length; i++) {
+      drawRing(Reflect.get(hookedRings, i), 1);
+    }
+
+    for (let i = 0; i < state.jetStreams.length; i++) {
+      const jet = Reflect.get(state.jetStreams, i);
+      const jGrad = ctx.createRadialGradient(jet.x, jet.y, 2, jet.x, jet.y, jet.radius);
+      jGrad.addColorStop(0, "rgba(220, 244, 255, " + (0.28 * jet.life).toFixed(3) + ")");
+      jGrad.addColorStop(1, "rgba(220, 244, 255, 0)");
+      ctx.fillStyle = jGrad;
+      ctx.beginPath();
+      ctx.arc(jet.x, jet.y, jet.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (let i = 0; i < freeRings.length; i++) {
+      drawRing(Reflect.get(freeRings, i), 0);
+    }
+
+    for (let i = 0; i < state.bubbles.length; i++) {
+      const b = Reflect.get(state.bubbles, i);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(235, 248, 255, " + (b.alpha * 0.32).toFixed(2) + ")";
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = "rgba(235, 248, 255, " + b.alpha.toFixed(2) + ")";
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(b.x - b.r * 0.32, b.y - b.r * 0.32, b.r * 0.28, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+      ctx.fill();
+      ctx.restore();
+    }
+
+    for (let i = 0; i < state.celebrationParticles.length; i++) {
+      const pt = Reflect.get(state.celebrationParticles, i);
+      if (pt.isStar) {
+        drawStar(pt.x, pt.y, pt.size * 1.6, pt.rot, pt.color, pt.alpha);
+      } else {
+        ctx.save();
+        ctx.globalAlpha = pt.alpha;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fillStyle = state.isDeepTheme ? "rgba(225, 245, 255, 0.62)" : "rgba(255, 255, 255, 0.48)";
+        ctx.fill();
+        ctx.strokeStyle = pt.color;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  stageBtn.addEventListener("click", function() {
+    ensureAudio();
+    playPumpClickSound();
+    state.targetTiltX = 0;
+    state.stageIndex = (state.stageIndex + 1) % state.totalStages;
+    buildStage(state.stageIndex);
+    initRings();
+  });
+
+  resetBtn.addEventListener("click", function() {
+    ensureAudio();
+    playPumpClickSound();
+    state.targetTiltX = 0;
+    initRings();
+  });
+
+  function resizeCanvas() {
+    const rect = tankViewport.getBoundingClientRect();
+    state.width = rect.width;
+    state.height = rect.height;
+    state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(state.width * state.dpr);
+    canvas.height = Math.floor(state.height * state.dpr);
+    ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+    buildStage(state.stageIndex);
+    if (state.motes.length === 0) initAmbientItems();
+    if (state.rings.length === 0) initRings();
+  }
+
+  window.addEventListener("resize", resizeCanvas);
+
+  let lastTimestamp = 0;
+  function mainLoop(timestamp) {
+    if (!lastTimestamp) lastTimestamp = timestamp;
+    const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.033);
+    lastTimestamp = timestamp;
+    state.causticsTime += dt;
+    stepPhysics(dt);
+    stepRingsPhysics(dt);
+    renderBackgroundAndSurface();
+    renderForegroundObjects();
+    requestAnimationFrame(mainLoop);
+  }
+
+  checkSavedDataAvailability();
+  resizeCanvas();
+  requestAnimationFrame(mainLoop);
+})();
+</script>
+</body>
+</html>

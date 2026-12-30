@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>AQUA RING - Water Game</title>
 <style>
-/* === パート1 CSS基本レイアウト（2行ロゴ・1列8ボタン収まり版） === */
+/* === パート1 CSS基本レイアウト（2行ロゴ・ダークモードON発光対応版） === */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -112,10 +112,10 @@ body.theme-deep .console-body {
 }
 
 body.theme-deep .brand-theme-btn {
-  background: linear-gradient(180deg, #253d5c 0%, #16263b 100%);
-  color: #93c5fd;
-  border-color: rgba(125, 211, 252, 0.45);
-  box-shadow: 0 0 10px rgba(56, 189, 248, 0.28);
+  background: linear-gradient(180deg, #1d3554 0%, #102036 100%);
+  color: #bae6fd;
+  border-color: rgba(125, 211, 252, 0.65);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.38);
 }
 
 .hud-group {
@@ -143,7 +143,7 @@ body.theme-deep .brand-theme-btn {
   align-items: center;
   justify-content: center;
   box-shadow: 0 2px 4px rgba(20, 45, 70, 0.08);
-  transition: transform 0.1s ease, background 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+  transition: transform 0.1s ease, background 0.15s ease, color 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
   white-space: nowrap;
 }
 
@@ -186,9 +186,10 @@ body.theme-deep .brand-theme-btn {
 }
 
 body.theme-deep .icon-btn {
-  background: linear-gradient(180deg, #243852 0%, #18273b 100%);
-  color: #c6def7;
-  border-color: rgba(130, 185, 245, 0.25);
+  background: linear-gradient(180deg, #1b2b40 0%, #111c2b 100%);
+  color: #7d9ab8;
+  border-color: rgba(130, 185, 245, 0.18);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.06);
 }
 
 .icon-btn:active {
@@ -198,7 +199,14 @@ body.theme-deep .icon-btn {
 .icon-btn.active {
   background: linear-gradient(180deg, #1b88d1 0%, #0e6ba8 100%);
   color: #ffffff;
-  border-color: #1b88d1;
+  border-color: #38bdf8;
+}
+
+body.theme-deep .icon-btn.active {
+  background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+  color: #ffffff;
+  border-color: #7dd3fc;
+  box-shadow: 0 0 10px rgba(14, 165, 233, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.45);
 }
 
 .icon-btn.saved-flash {
@@ -207,8 +215,15 @@ body.theme-deep .icon-btn {
   border-color: #22c55e;
 }
 
+body.theme-deep .icon-btn.saved-flash {
+  background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+  color: #ffffff;
+  border-color: #86efac;
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.55);
+}
+
 .icon-btn:disabled {
-  opacity: 0.42;
+  opacity: 0.35;
   cursor: default;
 }
 /* === パート1 終了 === */
@@ -854,7 +869,7 @@ body.theme-deep .pump-btn::before {
     loadGameSnapshot();
   });
 // === パート4 終了 ===
-// === パート5 360度ジャイロ制御（押した瞬間基準）・ボタン入力・全5ステージ構成 ===
+// === パート5 360度ジャイロ制御（3D回転行列ベース・90度超反転解消版）・ボタン入力・全5ステージ ===
   function syncManualTiltToGravity(tiltRad) {
     state.targetTiltX = tiltRad;
     state.targetGravDirX = Math.sin(tiltRad);
@@ -865,43 +880,72 @@ body.theme-deep .pump-btn::before {
     if (!state.gyroEnabled) return;
     state.gyroEnabled = false;
     state.gyroCalibrated = false;
+    state.gyroBaseWorldGrav = null;
     gyroBtn.classList.remove("active");
+  }
+
+  // 端末のオイラー角(alpha, beta, gamma)から「画面座標系における重力ベクトル」を3D回転行列で正確に算出
+  function getScreenGravityFromOrientation(alphaDeg, betaDeg, gammaDeg) {
+    const deg2rad = Math.PI / 180;
+    const a = (alphaDeg || 0) * deg2rad;
+    const b = (betaDeg || 0) * deg2rad;
+    const g = (gammaDeg || 0) * deg2rad;
+
+    const cA = Math.cos(a), sA = Math.sin(a);
+    const cB = Math.cos(b), sB = Math.sin(b);
+    const cG = Math.cos(g), sG = Math.sin(g);
+
+    // W3C DeviceOrientation 回転行列 R (Earth -> Device) の第3行 (World Z軸 = 真上方向)
+    // 地球の重力方向は World -Z なので、その反転が画面座標系 (X:右, Y:上, Z:手前) での重力ベクトル
+    const devGravX = -(cA * sG + sA * sB * cG);
+    const devGravY = -(sA * sG - cA * sB * cG);
+    const devGravZ = -(cB * cG);
+
+    // Canvas座標系は Y軸が下向きなので devGravY を反転
+    return {
+      x: devGravX,
+      y: -devGravY,
+      z: devGravZ
+    };
   }
 
   function handleDeviceOrientation(e) {
     if (!state.gyroEnabled) return;
     if (typeof e.beta !== "number" || typeof e.gamma !== "number") return;
 
+    const curG = getScreenGravityFromOrientation(e.alpha, e.beta, e.gamma);
+
     if (!state.gyroCalibrated) {
-      state.gyroBaseBeta = e.beta;
-      state.gyroBaseGamma = e.gamma;
+      // ジャイロONにした瞬間の基準傾き（前後の傾きオフセット等）を記録
+      state.gyroBasePitchZ = curG.z;
+      state.gyroBaseTiltY = curG.y;
       state.gyroCalibrated = true;
       return;
     }
 
-    const toRad = Math.PI / 180;
-    const baseB = state.gyroBaseBeta * toRad;
-    const baseG = state.gyroBaseGamma * toRad;
-    const curB = e.beta * toRad;
-    const curG = e.gamma * toRad;
+    // 基準姿勢の前後傾斜分を補正しつつ、360度全方向の2D重力ベクトルを抽出
+    let gx = curG.x;
+    let gy = curG.y;
 
-    const curGx = Math.sin(curG) * Math.cos(curB * 0.5);
-    const baseGx = Math.sin(baseG) * Math.cos(baseB * 0.5);
+    // 端末を寝かせて持っていた場合（Z成分が大きい場合）の基準補正
+    if (Math.abs(state.gyroBasePitchZ) > 0.15) {
+      const tiltScale = Math.max(0.35, Math.hypot(curG.x, curG.y));
+      if (tiltScale < 0.35) {
+        gy = curG.y - state.gyroBaseTiltY * 0.5;
+      }
+    }
 
-    const dBeta = (e.beta - state.gyroBaseBeta) * toRad;
-    const dGamma = (e.gamma - state.gyroBaseGamma) * toRad;
+    const len = Math.hypot(gx, gy);
+    if (len > 0.04) {
+      let nx = gx / len;
+      let ny = gy / len;
 
-    const rawX = Math.sin(dGamma) * Math.cos(dBeta * 0.5) + (curGx - baseGx) * 0.35;
-    const rawY = Math.cos(dBeta) * Math.cos(dGamma);
-
-    const len = Math.hypot(rawX, rawY);
-    if (len > 0.001) {
-      let nx = rawX / len;
-      let ny = rawY / len;
-      if (Math.abs(nx) < 0.04 && ny > 0.99) {
+      // 真水平付近の微小な手の震えを吸収
+      if (Math.abs(nx) < 0.045 && ny > 0.99) {
         nx = 0;
         ny = 1;
       }
+
       state.targetGravDirX = nx;
       state.targetGravDirY = ny;
       state.targetTiltX = Math.max(-MAX_TILT, Math.min(MAX_TILT, Math.atan2(nx, Math.max(0.2, ny))));

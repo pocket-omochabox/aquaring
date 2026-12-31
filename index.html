@@ -1234,13 +1234,14 @@ body.theme-deep .pump-btn::before {
     state.vortexL = Math.max(0, state.vortexL - dt * 0.48);
     state.vortexR = Math.max(0, state.vortexR - dt * 0.48);
 
-    const flowX = gx * 65;
-    const flowY = (gy - 1) * 35;
+    // 光の粒：上下逆さでも落ちず、左右の傾きと水流だけでフワフワ漂う
+    const flowX = gx * 28;
     for (let i = 0; i < state.motes.length; i++) {
       const m = Reflect.get(state.motes, i);
+      const conv = getConvectionVelocity(m.x, m.y);
       m.phase += m.speed * dt;
-      m.x += (flowX + Math.sin(m.phase) * 10) * dt;
-      m.y += (flowY + Math.cos(m.phase * 0.8) * 6) * dt;
+      m.x += (flowX + conv.vx * 0.18 + Math.sin(m.phase) * 10) * dt;
+      m.y += (conv.vy * 0.18 + Math.cos(m.phase * 0.8) * 7) * dt;
       if (m.x < 10) m.x = w - 10;
       if (m.x > w - 10) m.x = 10;
       if (m.y < 14) m.y = h - 22;
@@ -1454,7 +1455,7 @@ body.theme-deep .pump-btn::before {
     }
 
     const effectiveGravity = 198;
-    const gx = state.gravDirX * effectiveGravity * 1.35;
+    const gx = state.gravDirX * effectiveGravity;
     const gy = state.gravDirY * effectiveGravity;
 
     rebuildPegStacks();

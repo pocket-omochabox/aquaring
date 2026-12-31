@@ -869,7 +869,7 @@ body.theme-deep .pump-btn::before {
     loadGameSnapshot();
   });
 // === パート4 終了 ===
-// === パート5 360度ジャイロ制御（90度・180度でも枠が水平に戻る版） ===
+// === パート5 360度ジャイロ制御（90度・180度でも枠が水平＆傾き方向完全一致版） ===
   function syncManualTiltToGravity(tiltRad) {
     state.targetTiltX = tiltRad;
     state.targetGravDirX = Math.sin(tiltRad);
@@ -918,10 +918,14 @@ body.theme-deep .pump-btn::before {
       state.targetGravDirX = nx;
       state.targetGravDirY = ny;
 
-      // 本体枠とスライダーの見た目傾き：
-      // 正位置(nx=0,ny=1)・90度横倒し(nx=±1,ny=0)・180度逆さ(nx=0,ny=-1)のすべてで0（水平）になり、
-      // そこから傾けたときだけ枠が傾くように計算
-      const visualTilt = Math.sin(2 * Math.atan2(nx, ny)) * MAX_TILT;
+      // 現在の重力角度(-π〜+π)から、最も近い90度刻み(0°, ±90°, 180°)との角度差をそのまま算出
+      const curAngle = Math.atan2(nx, ny);
+      const nearestRightAngle = Math.round(curAngle / (Math.PI * 0.5)) * (Math.PI * 0.5);
+      let diffAngle = curAngle - nearestRightAngle;
+      if (diffAngle > Math.PI) diffAngle -= Math.PI * 2;
+      if (diffAngle < -Math.PI) diffAngle += Math.PI * 2;
+
+      const visualTilt = (diffAngle / (Math.PI * 0.25)) * MAX_TILT;
       state.targetTiltX = Math.max(-MAX_TILT, Math.min(MAX_TILT, visualTilt));
     }
   }

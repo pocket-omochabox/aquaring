@@ -1500,7 +1500,7 @@ body.theme-deep .pump-btn::before {
           ring.pegSlideVel = 0;
         } else {
           const aboveCount = ring.ringsAboveCount || 0;
-          const totalMass = 1.0 + aboveCount * 0.55;
+          const totalMass = 1.0 + aboveCount * 1.0;
           const gravAlongPeg = gx * pegDirX + gy * pegDirY;
 
           let jetAlongPeg = 0;
@@ -1697,8 +1697,8 @@ body.theme-deep .pump-btn::before {
               const peg = rA.hookedPeg;
               const pegDirX = Math.sin(peg.angle);
               const pegDirY = -Math.cos(peg.angle);
-              const totalMass = 1.0 + (rA.ringsAboveCount || 0) * 0.55;
-              const impactAlongPeg = (rB.vx * pegDirX + rB.vy * pegDirY) * 0.65 - (nx * pegDirX + ny * pegDirY) * overlap * 8.0;
+              const totalMass = 1.0 + (rA.ringsAboveCount || 0) * 1.0;
+              const impactAlongPeg = (rB.vx * pegDirX + rB.vy * pegDirY) * 0.38 - (nx * pegDirX + ny * pegDirY) * overlap * 4.5;
               rA.pegSlideVel += impactAlongPeg / totalMass;
             }
             rB.x += nx * overlap;
@@ -1710,8 +1710,8 @@ body.theme-deep .pump-btn::before {
               const peg = rB.hookedPeg;
               const pegDirX = Math.sin(peg.angle);
               const pegDirY = -Math.cos(peg.angle);
-              const totalMass = 1.0 + (rB.ringsAboveCount || 0) * 0.55;
-              const impactAlongPeg = (rA.vx * pegDirX + rA.vy * pegDirY) * 0.65 + (nx * pegDirX + ny * pegDirY) * overlap * 8.0;
+              const totalMass = 1.0 + (rB.ringsAboveCount || 0) * 1.0;
+              const impactAlongPeg = (rA.vx * pegDirX + rA.vy * pegDirY) * 0.38 + (nx * pegDirX + ny * pegDirY) * overlap * 4.5;
               rB.pegSlideVel += impactAlongPeg / totalMass;
             }
             rA.x -= nx * overlap;

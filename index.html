@@ -1436,7 +1436,7 @@ body.theme-deep .pump-btn::before {
     }
   }
 // === パート7 終了 ===
-// === パート8 開始 ===
+// === パート8 ポール積み重なり計算＆刺さった輪の抜け落ち物理 ===
   function rebuildPegStacks() {
     for (let p = 0; p < state.pegs.length; p++) {
       const peg = Reflect.get(state.pegs, p);
@@ -1500,7 +1500,7 @@ body.theme-deep .pump-btn::before {
           ring.pegSlideVel = 0;
         } else {
           const aboveCount = ring.ringsAboveCount || 0;
-          const totalMass = 1.0 + aboveCount * 1.25;
+          const totalMass = 1.0 + aboveCount * 1.45;
           const gravAlongPeg = gx * pegDirX + gy * pegDirY;
 
           let jetAlongPeg = 0;
@@ -1649,7 +1649,7 @@ body.theme-deep .pump-btn::before {
         }
       }
 // === パート9 終了 ===
-// === パート10 開始 ===
+// === パート10 壁反射・輪同士の衝突判定＆クリア数更新 ===
       const margin = ring.outerRadius + 6;
       const topLimit = 14 + ring.outerRadius;
       const bottomLimit = h - 18 - ring.outerRadius;
@@ -1693,27 +1693,11 @@ body.theme-deep .pump-btn::before {
           const ny = dy / dist;
 
           if (rA.hookedPeg && !rB.hookedPeg) {
-            if (state.realMode) {
-              const peg = rA.hookedPeg;
-              const pegDirX = Math.sin(peg.angle);
-              const pegDirY = -Math.cos(peg.angle);
-              const totalMass = 1.0 + (rA.ringsAboveCount || 0) * 1.25;
-              const impactAlongPeg = (rB.vx * pegDirX + rB.vy * pegDirY) * 0.30 - (nx * pegDirX + ny * pegDirY) * overlap * 3.5;
-              rA.pegSlideVel += impactAlongPeg / totalMass;
-            }
             rB.x += nx * overlap;
             rB.y += ny * overlap;
             rB.vx += nx * 42;
             rB.vy += ny * 42;
           } else if (!rA.hookedPeg && rB.hookedPeg) {
-            if (state.realMode) {
-              const peg = rB.hookedPeg;
-              const pegDirX = Math.sin(peg.angle);
-              const pegDirY = -Math.cos(peg.angle);
-              const totalMass = 1.0 + (rB.ringsAboveCount || 0) * 1.25;
-              const impactAlongPeg = (rA.vx * pegDirX + rA.vy * pegDirY) * 0.30 + (nx * pegDirX + ny * pegDirY) * overlap * 3.5;
-              rB.pegSlideVel += impactAlongPeg / totalMass;
-            }
             rA.x -= nx * overlap;
             rA.y -= ny * overlap;
             rA.vx -= nx * 42;

@@ -869,7 +869,7 @@ body.theme-deep .pump-btn::before {
     loadGameSnapshot();
   });
 // === パート4 終了 ===
-// === パート5 360度ジャイロ制御（重力加速度センサー直接取得・完全水平認識版） ===
+// === パート5 360度ジャイロ制御（90度・180度でも枠が水平に戻る版） ===
   function syncManualTiltToGravity(tiltRad) {
     state.targetTiltX = tiltRad;
     state.targetGravDirX = Math.sin(tiltRad);
@@ -883,15 +883,32 @@ body.theme-deep .pump-btn::before {
     gyroBtn.classList.remove("active");
   }
 
-  function applyGravityVector(gx, gy) {
+  function handleDeviceOrientation(e) {
+    if (!state.gyroEnabled) return;
+    if (typeof e.beta !== "number" || typeof e.gamma !== "number") return;
+
+    const deg2rad = Math.PI / 180;
+    const b = e.beta * deg2rad;
+    const g = e.gamma * deg2rad;
+
+    // 端末の画面座標(X:右, Y:下)にかかる地球の重力をオイラー角から算出
+    let gx = Math.sin(g) * Math.cos(b);
+    let gy = Math.sin(b);
+
+    const uprightFactor = Math.abs(Math.sin(b));
+    if (uprightFactor > 0.5) {
+      gx = Math.sin(g);
+      gy = Math.sin(b) * Math.cos(g);
+    }
+
     const len = Math.hypot(gx, gy);
-    if (len > 0.4) {
+    if (len > 0.03) {
       let nx = gx / len;
       let ny = gy / len;
 
-      // まっすぐ付近（正位置・横倒し・逆さの±3度以内）の微小な手の震えを吸着
-      if (Math.abs(nx) < 0.05) nx = 0;
-      if (Math.abs(ny) < 0.05) ny = 0;
+      // 正位置・左右90度・180度逆さの「まっすぐ付近（±3.5度以内）」をピタッと吸着
+      if (Math.abs(nx) < 0.06) nx = 0;
+      if (Math.abs(ny) < 0.06) ny = 0;
       const snapLen = Math.hypot(nx, ny);
       if (snapLen > 0.001) {
         nx /= snapLen;
@@ -900,39 +917,15 @@ body.theme-deep .pump-btn::before {
 
       state.targetGravDirX = nx;
       state.targetGravDirY = ny;
-      state.targetTiltX = Math.max(-MAX_TILT, Math.min(MAX_TILT, Math.atan2(nx, Math.max(0.25, ny))));
+
+      // 本体枠とスライダーの見た目傾き：
+      // 正位置(nx=0,ny=1)・90度横倒し(nx=±1,ny=0)・180度逆さ(nx=0,ny=-1)のすべてで0（水平）になり、
+      // そこから傾けたときだけ枠が傾くように計算
+      const visualTilt = Math.sin(2 * Math.atan2(nx, ny)) * MAX_TILT;
+      state.targetTiltX = Math.max(-MAX_TILT, Math.min(MAX_TILT, visualTilt));
     }
   }
 
-  function handleDeviceMotion(e) {
-    if (!state.gyroEnabled) return;
-    const acc = e.accelerationIncludingGravity;
-    if (!acc || typeof acc.x !== "number" || typeof acc.y !== "number") return;
-
-    // 端末の加速度センサーは「画面の右が +X、画面の上が +Y」で重力の反力を返すため、
-    // 地球の重力方向（落下方向）は「Xはそのまま（または符号反転）、Yは反転」になる
-    // ※iOSとAndroidで符号が逆になるケースがあるため、標準的なブラウザ座標系（右:+X, 下:+Y）へ統一
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    const gx = isIOS ? acc.x : -acc.x;
-    const gy = isIOS ? -acc.y : acc.y;
-
-    state.hasDeviceMotion = true;
-    applyGravityVector(gx, gy);
-  }
-
-  function handleDeviceOrientation(e) {
-    if (!state.gyroEnabled || state.hasDeviceMotion) return;
-    if (typeof e.beta !== "number" || typeof e.gamma !== "number") return;
-
-    const deg2rad = Math.PI / 180;
-    const b = e.beta * deg2rad;
-    const g = e.gamma * deg2rad;
-    const gx = Math.sin(g) * Math.cos(b);
-    const gy = Math.sin(b);
-    applyGravityVector(gx, gy);
-  }
-
-  window.addEventListener("devicemotion", handleDeviceMotion);
   window.addEventListener("deviceorientation", handleDeviceOrientation);
 
   gyroBtn.addEventListener("click", function() {
@@ -948,19 +941,10 @@ body.theme-deep .pump-btn::before {
     const activateGyro = function() {
       state.gyroEnabled = true;
       state.gyroCalibrated = true;
-      state.hasDeviceMotion = false;
       gyroBtn.classList.add("active");
     };
 
-    if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
-      DeviceMotionEvent.requestPermission().then(function(permissionState) {
-        if (permissionState === "granted") {
-          activateGyro();
-        }
-      }).catch(function() {
-        disableGyroMode();
-      });
-    } else if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
       DeviceOrientationEvent.requestPermission().then(function(permissionState) {
         if (permissionState === "granted") {
           activateGyro();
@@ -968,7 +952,7 @@ body.theme-deep .pump-btn::before {
       }).catch(function() {
         disableGyroMode();
       });
-    } else {
+    } else if (typeof window.DeviceOrientationEvent !== "undefined") {
       activateGyro();
     }
   });

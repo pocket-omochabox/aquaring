@@ -869,7 +869,7 @@ body.theme-deep .pump-btn::before {
     loadGameSnapshot();
   });
 // === パート4 終了 ===
-// === パート5 360度ジャイロ制御（地球の重力ベクトル絶対基準版） ===
+// === パート5 360度ジャイロ制御（地球の重力ベクトル絶対基準・高感度版） ===
   function syncManualTiltToGravity(tiltRad) {
     state.targetTiltX = tiltRad;
     state.targetGravDirX = Math.sin(tiltRad);
@@ -891,12 +891,11 @@ body.theme-deep .pump-btn::before {
     const b = e.beta * deg2rad;
     const g = e.gamma * deg2rad;
 
-    // 端末画面に対する地球の重力ベクトル（絶対基準）
-    // スマホを縦にまっすぐ持つと gx = 0, gy = 1 になる
-    let gx = Math.sin(g) * Math.cos(b);
+    // 端末を手に持って傾けた時の左右の傾き（gamma）をダイレクトに反映
+    let gx = Math.sin(g);
     let gy = Math.sin(b);
 
-    // 机の上に水平に寝かせて持っている場合（betaが0付近）は、前後傾き(beta)を上下重力に補完
+    // 机の上に水平に寝かせて持っている場合（betaが0付近）の補完
     if (Math.abs(Math.cos(b)) > 0.7 && Math.abs(gy) < 0.35) {
       gy = Math.cos(b) * 0.85 + Math.sin(b);
     }
@@ -1561,16 +1560,15 @@ body.theme-deep .pump-btn::before {
       const conv = getConvectionVelocity(ring.x, ring.y);
       ring.vx += gx * dt + jetPushX + conv.vx * dt * 1.35;
       ring.vy += gy * dt + jetPushY + conv.vy * dt * 1.15;
-      ring.vx += Math.sin(ring.angle) * Math.abs(ring.vy) * 0.55 * dt * 2.2;
 
-      const drag = Math.pow(0.16, dt);
+      const drag = Math.pow(0.24, dt);
       ring.vx *= drag;
       ring.vy *= drag;
       ring.x += ring.vx * dt;
       ring.y += ring.vy * dt;
 
       const gravAngle = Math.atan2(state.gravDirX, state.gravDirY);
-      ring.omega += (-Math.sin(ring.angle - gravAngle) * 2.8) * dt + torqueAdd;
+      ring.omega += (-Math.sin(ring.angle - gravAngle) * 3.8) * dt + torqueAdd;
       ring.omega *= Math.pow(0.06, dt);
       ring.omega = Math.max(-3.6, Math.min(3.6, ring.omega));
       ring.angle += ring.omega * dt;

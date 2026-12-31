@@ -869,7 +869,7 @@ body.theme-deep .pump-btn::before {
     loadGameSnapshot();
   });
 // === パート4 終了 ===
-// === パート5 360度ジャイロ制御（絶対水平基準・滑らか連動版） ===
+// === パート5 360度ジャイロ制御（90度・180度でも枠が水平＆傾き方向一致版） ===
   function syncManualTiltToGravity(tiltRad) {
     state.targetTiltX = tiltRad;
     state.targetGravDirX = Math.sin(tiltRad);
@@ -891,11 +891,9 @@ body.theme-deep .pump-btn::before {
     const b = e.beta * deg2rad;
     const g = e.gamma * deg2rad;
 
-    // 端末画面に対する地球の重力方向（360度連続・ワープなし）
     let gx = Math.sin(g) * Math.cos(b);
     let gy = Math.sin(b);
 
-    // 端末を立てて持っている時の横傾き補完
     if (Math.abs(Math.sin(b)) > 0.5) {
       gx = Math.sin(g);
       gy = Math.sin(b) * Math.cos(g);
@@ -906,9 +904,9 @@ body.theme-deep .pump-btn::before {
       let nx = gx / len;
       let ny = gy / len;
 
-      // まっすぐ付近の微小な手の震えを吸着
-      if (Math.abs(nx) < 0.05) nx = 0;
-      if (Math.abs(ny) < 0.05) ny = 0;
+      // 正位置・左右90度・180度逆さの「まっすぐ付近（±4度以内）」を吸着
+      if (Math.abs(nx) < 0.07) nx = 0;
+      if (Math.abs(ny) < 0.07) ny = 0;
       const snapLen = Math.hypot(nx, ny);
       if (snapLen > 0.001) {
         nx /= snapLen;
@@ -917,8 +915,17 @@ body.theme-deep .pump-btn::before {
 
       state.targetGravDirX = nx;
       state.targetGravDirY = ny;
-      // 枠とスライダーは横重力(nx)に比例して連続的に滑らかに傾く（45度での急反転なし）
-      state.targetTiltX = nx * MAX_TILT;
+
+      // どの向き(0°, ±90°, 180°)でも「まっすぐ」なら0になり、傾けた方向へ素直に枠が傾く式
+      let visualTilt = 0;
+      if (Math.abs(ny) >= Math.abs(nx)) {
+        // 正位置・逆さ付近：横成分(nx)がそのまま左右の傾き
+        visualTilt = (nx * Math.sign(ny || 1)) * Math.SQRT2 * MAX_TILT;
+      } else {
+        // 左右90度横倒し付近：縦成分(ny)の変化がそのまま左右の傾き（傾けた方向と一致）
+        visualTilt = (-ny * Math.sign(nx)) * Math.SQRT2 * MAX_TILT;
+      }
+      state.targetTiltX = Math.max(-MAX_TILT, Math.min(MAX_TILT, visualTilt));
     }
   }
 
@@ -1661,8 +1668,18 @@ body.theme-deep .pump-btn::before {
 
         if (dist < minDist && dist > 0.001) {
           const overlap = minDist - dist;
-          const nx = dx / dist;
-          const ny = dy / dist;
+          let nx = dx / dist;
+          let ny = dy / dist;
+
+          // 輪が一列に並んでロックされるのを防ぐため、接触時にわずかな横滑り（接線成分）を加える
+          const tangentX = -ny;
+          const tangentY = nx;
+          const slipDir = ((rA.id + rB.id) % 2 === 0 ? 1 : -1) * 0.16;
+          nx += tangentX * slipDir;
+          ny += tangentY * slipDir;
+          const nLen = Math.hypot(nx, ny);
+          nx /= nLen;
+          ny /= nLen;
 
           if (rA.hookedPeg && !rB.hookedPeg) {
             rB.x += nx * overlap;
@@ -1679,12 +1696,12 @@ body.theme-deep .pump-btn::before {
             rA.y -= ny * (overlap * 0.5);
             rB.x += nx * (overlap * 0.5);
             rB.y += ny * (overlap * 0.5);
-            rA.vx -= nx * 20;
-            rA.vy -= ny * 20;
-            rB.vx += nx * 20;
-            rB.vy += ny * 20;
-            rA.omega *= 0.7;
-            rB.omega *= 0.7;
+            rA.vx -= nx * 22;
+            rA.vy -= ny * 22;
+            rB.vx += nx * 22;
+            rB.vy += ny * 22;
+            rA.omega += slipDir * 0.9;
+            rB.omega -= slipDir * 0.9;
           }
         }
       }

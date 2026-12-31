@@ -1634,23 +1634,26 @@ body.theme-deep .pump-btn::before {
 
       if (ring.x < margin) {
         ring.x = margin;
-        ring.vx = Math.abs(ring.vx) * 0.35;
-        ring.omega *= 0.5;
+        ring.vx = Math.abs(ring.vx) * 0.25;
+        ring.vy *= 0.97;
+        ring.omega *= 0.6;
       } else if (ring.x > w - margin) {
         ring.x = w - margin;
-        ring.vx = -Math.abs(ring.vx) * 0.35;
-        ring.omega *= 0.5;
+        ring.vx = -Math.abs(ring.vx) * 0.25;
+        ring.vy *= 0.97;
+        ring.omega *= 0.6;
       }
 
       if (ring.y < topLimit) {
         ring.y = topLimit;
-        ring.vy = Math.abs(ring.vy) * 0.2;
-        ring.vx *= 0.82;
+        ring.vy = Math.abs(ring.vy) * 0.25;
+        ring.vx *= 0.97;
+        ring.omega *= 0.6;
       } else if (ring.y > bottomLimit) {
         ring.y = bottomLimit;
-        ring.vy = -Math.abs(ring.vy) * 0.2;
-        ring.vx *= 0.82;
-        ring.omega *= 0.4;
+        ring.vy = -Math.abs(ring.vy) * 0.25;
+        ring.vx *= 0.97;
+        ring.omega *= 0.6;
       }
     }
 

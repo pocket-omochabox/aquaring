@@ -869,7 +869,7 @@ body.theme-deep .pump-btn::before {
     loadGameSnapshot();
   });
 // === パート4 終了 ===
-// === パート5 360度ジャイロ制御（地球の重力ベクトル絶対基準・高感度版） ===
+// === パート5 360度ジャイロ制御（角度直接算出・逆流防止版） ===
   function syncManualTiltToGravity(tiltRad) {
     state.targetTiltX = tiltRad;
     state.targetGravDirX = Math.sin(tiltRad);
@@ -888,35 +888,37 @@ body.theme-deep .pump-btn::before {
     if (typeof e.beta !== "number" || typeof e.gamma !== "number") return;
 
     const deg2rad = Math.PI / 180;
-    const b = e.beta * deg2rad;
-    const g = e.gamma * deg2rad;
+    const bDeg = e.beta;
+    const gDeg = e.gamma;
 
-    // 端末を手に持って傾けた時の左右の傾き（gamma）をダイレクトに反映
-    let gx = Math.sin(g);
-    let gy = Math.sin(b);
+    // 1. 端末が逆さま（上下反転）かどうかを判定（betaが -15度 未満なら逆さ状態）
+    const isUpsideDown = bDeg < -15;
 
-    // 机の上に水平に寝かせて持っている場合（betaが0付近）の補完
-    if (Math.abs(Math.cos(b)) > 0.7 && Math.abs(gy) < 0.35) {
-      gy = Math.cos(b) * 0.85 + Math.sin(b);
+    // 2. 左右の傾き角度（gamma: -90〜+90度）を素直に角度として取得
+    let tiltAngle = gDeg * deg2rad;
+
+    // 端末をほぼ垂直に立てた状態で90度近く横倒しにした時のgamma反転を補正
+    if (Math.abs(bDeg) > 105) {
+      tiltAngle = (gDeg >= 0 ? 1 : -1) * Math.PI - tiltAngle;
     }
 
-    const len = Math.hypot(gx, gy);
-    if (len > 0.04) {
-      let nx = gx / len;
-      let ny = gy / len;
-
-      // まっすぐ付近（±3.5度以内）の微小な手の震えを真水平へ吸着
-      if (Math.abs(nx) < 0.06 && ny > 0.99) {
-        nx = 0;
-        ny = 1;
-      }
-
-      state.targetGravDirX = nx;
-      state.targetGravDirY = ny;
-      state.targetTiltX = Math.max(-MAX_TILT, Math.min(MAX_TILT, Math.atan2(nx, Math.max(0.2, ny))));
-    } else {
-      syncManualTiltToGravity(0);
+    // 逆さ持ちのときは左右の傾き方向を反転させて重力方向を一致させる
+    if (isUpsideDown && Math.abs(bDeg) <= 105) {
+      tiltAngle = Math.PI - tiltAngle;
     }
+
+    // まっすぐ付近（±3.5度以内）の手の震えを真下に吸着
+    if (Math.abs(tiltAngle) < 0.06) {
+      tiltAngle = 0;
+    }
+
+    // 重力ベクトル（nx: 横方向, ny: 縦方向）を角度から直接生成
+    const nx = Math.sin(tiltAngle);
+    const ny = Math.cos(tiltAngle);
+
+    state.targetGravDirX = nx;
+    state.targetGravDirY = ny;
+    state.targetTiltX = Math.max(-MAX_TILT, Math.min(MAX_TILT, Math.atan2(nx, Math.max(0.25, ny))));
   }
 
   window.addEventListener("deviceorientation", handleDeviceOrientation);
@@ -1549,19 +1551,20 @@ body.theme-deep .pump-btn::before {
         const dist = Math.hypot(dx, dy);
         if (dist < jet.radius + ring.outerRadius) {
           const factor = (1 - dist / (jet.radius + ring.outerRadius)) * jet.life * jet.power;
-          const swirlX = (dx / (dist + 1)) * 125 * factor;
-          jetPushX += (jet.vx * 1.42 + swirlX) * factor * dt * 5.75;
-          jetPushY += jet.vy * 1.52 * factor * dt * 5.75;
+          const swirlX = (dx / (dist + 1)) * 115 * factor;
+          // 跳ね上げ力を初期値(5.2)より少しだけ抑えた4.85に設定
+          jetPushX += (jet.vx * 1.32 + swirlX) * factor * dt * 4.85;
+          jetPushY += jet.vy * 1.40 * factor * dt * 4.85;
           torqueAdd += Math.max(-1.4, Math.min(1.4, dx * 0.03)) * factor * dt * 4.5;
           ring.pitchVel += (Math.random() - 0.5) * 3.0 * factor * dt;
         }
       }
 
       const conv = getConvectionVelocity(ring.x, ring.y);
-      ring.vx += gx * dt + jetPushX + conv.vx * dt * 1.35;
-      ring.vy += gy * dt + jetPushY + conv.vy * dt * 1.15;
+      ring.vx += gx * dt + jetPushX + conv.vx * dt * 1.25;
+      ring.vy += gy * dt + jetPushY + conv.vy * dt * 1.05;
 
-      const drag = Math.pow(0.24, dt);
+      const drag = Math.pow(0.22, dt);
       ring.vx *= drag;
       ring.vy *= drag;
       ring.x += ring.vx * dt;

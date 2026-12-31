@@ -869,7 +869,7 @@ body.theme-deep .pump-btn::before {
     loadGameSnapshot();
   });
 // === パート4 終了 ===
-// === パート5 360度ジャイロ制御（角度直接算出・逆流防止版） ===
+// === パート5 360度ジャイロ制御（角度直接算出・逆流防止・90度フル重力版） ===
   function syncManualTiltToGravity(tiltRad) {
     state.targetTiltX = tiltRad;
     state.targetGravDirX = Math.sin(tiltRad);
@@ -891,13 +891,14 @@ body.theme-deep .pump-btn::before {
     const bDeg = e.beta;
     const gDeg = e.gamma;
 
-    // 1. 端末が逆さま（上下反転）かどうかを判定（betaが -15度 未満なら逆さ状態）
+    // 1. 端末が逆さま（上下反転）かどうかを判定
     const isUpsideDown = bDeg < -15;
 
-    // 2. 左右の傾き角度（gamma: -90〜+90度）を素直に角度として取得
-    let tiltAngle = gDeg * deg2rad;
+    // 2. 左右の傾き角度（gamma: -90〜+90度）に1.22倍のゲインを掛け、横倒し時に確実に90度(真横)へ到達させる
+    const clampedGamma = Math.max(-90, Math.min(90, gDeg * 1.22));
+    let tiltAngle = clampedGamma * deg2rad;
 
-    // 端末をほぼ垂直に立てた状態で90度近く横倒しにした時のgamma反転を補正
+    // 端末をほぼ垂直に立てた状態で90度以上倒した時のgamma反転を補正
     if (Math.abs(bDeg) > 105) {
       tiltAngle = (gDeg >= 0 ? 1 : -1) * Math.PI - tiltAngle;
     }
@@ -1635,24 +1636,20 @@ body.theme-deep .pump-btn::before {
       if (ring.x < margin) {
         ring.x = margin;
         ring.vx = Math.abs(ring.vx) * 0.25;
-        ring.vy *= 0.97;
         ring.omega *= 0.6;
       } else if (ring.x > w - margin) {
         ring.x = w - margin;
         ring.vx = -Math.abs(ring.vx) * 0.25;
-        ring.vy *= 0.97;
         ring.omega *= 0.6;
       }
 
       if (ring.y < topLimit) {
         ring.y = topLimit;
         ring.vy = Math.abs(ring.vy) * 0.25;
-        ring.vx *= 0.97;
         ring.omega *= 0.6;
       } else if (ring.y > bottomLimit) {
         ring.y = bottomLimit;
         ring.vy = -Math.abs(ring.vy) * 0.25;
-        ring.vx *= 0.97;
         ring.omega *= 0.6;
       }
     }

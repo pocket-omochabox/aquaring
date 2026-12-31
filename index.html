@@ -869,7 +869,7 @@ body.theme-deep .pump-btn::before {
     loadGameSnapshot();
   });
 // === パート4 終了 ===
-// === パート5 360度ジャイロ制御（90度・180度でも枠が水平＆傾き方向完全一致版） ===
+// === パート5 360度ジャイロ制御（絶対水平基準・滑らか連動版） ===
   function syncManualTiltToGravity(tiltRad) {
     state.targetTiltX = tiltRad;
     state.targetGravDirX = Math.sin(tiltRad);
@@ -891,12 +891,12 @@ body.theme-deep .pump-btn::before {
     const b = e.beta * deg2rad;
     const g = e.gamma * deg2rad;
 
-    // 端末の画面座標(X:右, Y:下)にかかる地球の重力をオイラー角から算出
+    // 端末画面に対する地球の重力方向（360度連続・ワープなし）
     let gx = Math.sin(g) * Math.cos(b);
     let gy = Math.sin(b);
 
-    const uprightFactor = Math.abs(Math.sin(b));
-    if (uprightFactor > 0.5) {
+    // 端末を立てて持っている時の横傾き補完
+    if (Math.abs(Math.sin(b)) > 0.5) {
       gx = Math.sin(g);
       gy = Math.sin(b) * Math.cos(g);
     }
@@ -906,9 +906,9 @@ body.theme-deep .pump-btn::before {
       let nx = gx / len;
       let ny = gy / len;
 
-      // 正位置・左右90度・180度逆さの「まっすぐ付近（±3.5度以内）」をピタッと吸着
-      if (Math.abs(nx) < 0.06) nx = 0;
-      if (Math.abs(ny) < 0.06) ny = 0;
+      // まっすぐ付近の微小な手の震えを吸着
+      if (Math.abs(nx) < 0.05) nx = 0;
+      if (Math.abs(ny) < 0.05) ny = 0;
       const snapLen = Math.hypot(nx, ny);
       if (snapLen > 0.001) {
         nx /= snapLen;
@@ -917,16 +917,8 @@ body.theme-deep .pump-btn::before {
 
       state.targetGravDirX = nx;
       state.targetGravDirY = ny;
-
-      // 現在の重力角度(-π〜+π)から、最も近い90度刻み(0°, ±90°, 180°)との角度差をそのまま算出
-      const curAngle = Math.atan2(nx, ny);
-      const nearestRightAngle = Math.round(curAngle / (Math.PI * 0.5)) * (Math.PI * 0.5);
-      let diffAngle = curAngle - nearestRightAngle;
-      if (diffAngle > Math.PI) diffAngle -= Math.PI * 2;
-      if (diffAngle < -Math.PI) diffAngle += Math.PI * 2;
-
-      const visualTilt = (diffAngle / (Math.PI * 0.25)) * MAX_TILT;
-      state.targetTiltX = Math.max(-MAX_TILT, Math.min(MAX_TILT, visualTilt));
+      // 枠とスライダーは横重力(nx)に比例して連続的に滑らかに傾く（45度での急反転なし）
+      state.targetTiltX = nx * MAX_TILT;
     }
   }
 
@@ -1244,7 +1236,6 @@ body.theme-deep .pump-btn::before {
     state.vortexL = Math.max(0, state.vortexL - dt * 0.48);
     state.vortexR = Math.max(0, state.vortexR - dt * 0.48);
 
-    // 光の粒：上下逆さでも落ちず、左右の傾きと水流だけでフワフワ漂う
     const flowX = gx * 28;
     for (let i = 0; i < state.motes.length; i++) {
       const m = Reflect.get(state.motes, i);
@@ -1464,7 +1455,7 @@ body.theme-deep .pump-btn::before {
       }
     }
 
-    const effectiveGravity = 198;
+    const effectiveGravity = 205;
     const gx = state.gravDirX * effectiveGravity;
     const gy = state.gravDirY * effectiveGravity;
 
@@ -1561,7 +1552,6 @@ body.theme-deep .pump-btn::before {
         if (dist < jet.radius + ring.outerRadius) {
           const factor = (1 - dist / (jet.radius + ring.outerRadius)) * jet.life * jet.power;
           const swirlX = (dx / (dist + 1)) * 115 * factor;
-          // 跳ね上げ力を初期値(5.2)より少しだけ抑えた4.85に設定
           jetPushX += (jet.vx * 1.32 + swirlX) * factor * dt * 4.85;
           jetPushY += jet.vy * 1.40 * factor * dt * 4.85;
           torqueAdd += Math.max(-1.4, Math.min(1.4, dx * 0.03)) * factor * dt * 4.5;
@@ -1573,14 +1563,14 @@ body.theme-deep .pump-btn::before {
       ring.vx += gx * dt + jetPushX + conv.vx * dt * 1.25;
       ring.vy += gy * dt + jetPushY + conv.vy * dt * 1.05;
 
-      const drag = Math.pow(0.22, dt);
+      const drag = Math.pow(0.20, dt);
       ring.vx *= drag;
       ring.vy *= drag;
       ring.x += ring.vx * dt;
       ring.y += ring.vy * dt;
 
       const gravAngle = Math.atan2(state.gravDirX, state.gravDirY);
-      ring.omega += (-Math.sin(ring.angle - gravAngle) * 3.8) * dt + torqueAdd;
+      ring.omega += (-Math.sin(ring.angle - gravAngle) * 3.2) * dt + torqueAdd;
       ring.omega *= Math.pow(0.06, dt);
       ring.omega = Math.max(-3.6, Math.min(3.6, ring.omega));
       ring.angle += ring.omega * dt;
@@ -1664,61 +1654,37 @@ body.theme-deep .pump-btn::before {
         const rB = Reflect.get(state.rings, j);
         if (rA.hookedPeg && rB.hookedPeg) continue;
 
-        let dx = rB.x - rA.x;
-        let dy = rB.y - rA.y;
-        let dist = Math.hypot(dx, dy);
+        const dx = rB.x - rA.x;
+        const dy = rB.y - rA.y;
+        const dist = Math.hypot(dx, dy);
         const minDist = (rA.outerRadius + rB.outerRadius) * 0.86;
 
         if (dist < minDist && dist > 0.001) {
           const overlap = minDist - dist;
-          let nx = dx / dist;
-          let ny = dy / dist;
-
-          // どちらの輪が「上側（重力の逆方向）」にあるかを判定
-          const projA = rA.x * state.gravDirX + rA.y * state.gravDirY;
-          const projB = rB.x * state.gravDirX + rB.y * state.gravDirY;
-          const isAUpper = projA < projB;
-
-          // 上側の輪が下側の輪の上を転がり落ちるための接線（崩れ）ベクトル
-          const tangentX = -ny;
-          const tangentY = nx;
-          const slipDir = ((rA.id + rB.id) % 2 === 0 ? 1 : -1) * 0.28;
-          nx += tangentX * slipDir;
-          ny += tangentY * slipDir;
-          const nLen = Math.hypot(nx, ny);
-          nx /= nLen;
-          ny /= nLen;
+          const nx = dx / dist;
+          const ny = dy / dist;
 
           if (rA.hookedPeg && !rB.hookedPeg) {
             rB.x += nx * overlap;
             rB.y += ny * overlap;
-            rB.vx += nx * 45;
-            rB.vy += ny * 45;
+            rB.vx += nx * 42;
+            rB.vy += ny * 42;
           } else if (!rA.hookedPeg && rB.hookedPeg) {
             rA.x -= nx * overlap;
             rA.y -= ny * overlap;
-            rA.vx -= nx * 45;
-            rA.vy -= ny * 45;
+            rA.vx -= nx * 42;
+            rA.vy -= ny * 42;
           } else {
-            // 下側の輪は支えられているため動きを小さく(0.18)、上側の輪が大きく崩れ落ちる(0.82)
-            const weightA = isAUpper ? 0.82 : 0.18;
-            const weightB = isAUpper ? 0.18 : 0.82;
-
-            rA.x -= nx * (overlap * weightA);
-            rA.y -= ny * (overlap * weightA);
-            rB.x += nx * (overlap * weightB);
-            rB.y += ny * (overlap * weightB);
-
-            rA.vx -= nx * (32 * weightA);
-            rA.vy -= ny * (32 * weightA);
-            rB.vx += nx * (32 * weightB);
-            rB.vy += ny * (32 * weightB);
-
-            if (isAUpper) {
-              rA.omega += slipDir * 1.4;
-            } else {
-              rB.omega -= slipDir * 1.4;
-            }
+            rA.x -= nx * (overlap * 0.5);
+            rA.y -= ny * (overlap * 0.5);
+            rB.x += nx * (overlap * 0.5);
+            rB.y += ny * (overlap * 0.5);
+            rA.vx -= nx * 20;
+            rA.vy -= ny * 20;
+            rB.vx += nx * 20;
+            rB.vy += ny * 20;
+            rA.omega *= 0.7;
+            rB.omega *= 0.7;
           }
         }
       }

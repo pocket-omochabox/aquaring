@@ -1655,37 +1655,61 @@ body.theme-deep .pump-btn::before {
         const rB = Reflect.get(state.rings, j);
         if (rA.hookedPeg && rB.hookedPeg) continue;
 
-        const dx = rB.x - rA.x;
-        const dy = rB.y - rA.y;
-        const dist = Math.hypot(dx, dy);
+        let dx = rB.x - rA.x;
+        let dy = rB.y - rA.y;
+        let dist = Math.hypot(dx, dy);
         const minDist = (rA.outerRadius + rB.outerRadius) * 0.86;
 
         if (dist < minDist && dist > 0.001) {
           const overlap = minDist - dist;
-          const nx = dx / dist;
-          const ny = dy / dist;
+          let nx = dx / dist;
+          let ny = dy / dist;
+
+          // どちらの輪が「上側（重力の逆方向）」にあるかを判定
+          const projA = rA.x * state.gravDirX + rA.y * state.gravDirY;
+          const projB = rB.x * state.gravDirX + rB.y * state.gravDirY;
+          const isAUpper = projA < projB;
+
+          // 上側の輪が下側の輪の上を転がり落ちるための接線（崩れ）ベクトル
+          const tangentX = -ny;
+          const tangentY = nx;
+          const slipDir = ((rA.id + rB.id) % 2 === 0 ? 1 : -1) * 0.28;
+          nx += tangentX * slipDir;
+          ny += tangentY * slipDir;
+          const nLen = Math.hypot(nx, ny);
+          nx /= nLen;
+          ny /= nLen;
 
           if (rA.hookedPeg && !rB.hookedPeg) {
             rB.x += nx * overlap;
             rB.y += ny * overlap;
-            rB.vx += nx * 42;
-            rB.vy += ny * 42;
+            rB.vx += nx * 45;
+            rB.vy += ny * 45;
           } else if (!rA.hookedPeg && rB.hookedPeg) {
             rA.x -= nx * overlap;
             rA.y -= ny * overlap;
-            rA.vx -= nx * 42;
-            rA.vy -= ny * 42;
+            rA.vx -= nx * 45;
+            rA.vy -= ny * 45;
           } else {
-            rA.x -= nx * (overlap * 0.5);
-            rA.y -= ny * (overlap * 0.5);
-            rB.x += nx * (overlap * 0.5);
-            rB.y += ny * (overlap * 0.5);
-            rA.vx -= nx * 20;
-            rA.vy -= ny * 20;
-            rB.vx += nx * 20;
-            rB.vy += ny * 20;
-            rA.omega *= 0.7;
-            rB.omega *= 0.7;
+            // 下側の輪は支えられているため動きを小さく(0.18)、上側の輪が大きく崩れ落ちる(0.82)
+            const weightA = isAUpper ? 0.82 : 0.18;
+            const weightB = isAUpper ? 0.18 : 0.82;
+
+            rA.x -= nx * (overlap * weightA);
+            rA.y -= ny * (overlap * weightA);
+            rB.x += nx * (overlap * weightB);
+            rB.y += ny * (overlap * weightB);
+
+            rA.vx -= nx * (32 * weightA);
+            rA.vy -= ny * (32 * weightA);
+            rB.vx += nx * (32 * weightB);
+            rB.vy += ny * (32 * weightB);
+
+            if (isAUpper) {
+              rA.omega += slipDir * 1.4;
+            } else {
+              rB.omega -= slipDir * 1.4;
+            }
           }
         }
       }
